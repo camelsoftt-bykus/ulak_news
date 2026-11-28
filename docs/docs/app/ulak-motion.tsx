@@ -16,8 +16,9 @@ const RIG_SHEET = "/1795733381339.jpg";
 const ARM_SHEET = "/1795638496249.jpg";
 // Bacaklar: önden referans
 const FRONT_REFERENCE = "/1795636155857.jpg";
+const WAVE_HAND_SHEET = "/1795766911583.jpg";
 
-const ASSET_COUNT = 4;
+const ASSET_COUNT = 5;
 
 const PART_CROPS: Record<"head" | "torso", Crop> = {
   head: { x: 30, y: 52, w: 355, h: 310 },
@@ -36,14 +37,16 @@ const FRONT_LEG_CROPS: Record<"legLeft" | "legRight", Crop> = {
   legRight: { x: 685, y: 470, w: 122, h: 245 },
 };
 
-// Ayrı üst kol, ön kol ve el kırpmaları; kaynak görsel 704 x 1524.
+// Ayrı üst kol, ön kol ve el kırpmaları; kaynak görsel 704 x 1524. Eklem pivotları kaynak parçaların merkezlerine göre ayarlanır.
+const WAVE_HAND_CROP: Crop = { x: 65, y: 410, w: 545, h: 700 };
+
 const RIG_CROPS: Record<RigPartName, Crop> = {
-  upperLeft: { x: 94, y: 302, w: 106, h: 158 },
-  upperRight: { x: 506, y: 302, w: 112, h: 158 },
-  foreLeft: { x: 91, y: 486, w: 78, h: 153 },
-  foreRight: { x: 544, y: 486, w: 79, h: 153 },
-  handLeft: { x: 94, y: 665, w: 82, h: 103 },
-  handRight: { x: 522, y: 665, w: 104, h: 103 },
+  upperLeft: { x: 88, y: 303, w: 108, h: 147 },
+  upperRight: { x: 509, y: 303, w: 109, h: 147 },
+  foreLeft: { x: 80, y: 481, w: 70, h: 157 },
+  foreRight: { x: 555, y: 481, w: 71, h: 157 },
+  handLeft: { x: 85, y: 670, w: 90, h: 83 },
+  handRight: { x: 530, y: 670, w: 89, h: 83 },
 };
 // Fallback kol çizimi için eski sprite ölçeği ve omuz pivotları.
 const ARM_SCALE = 176 / 304;
@@ -52,18 +55,29 @@ const ARM_PIVOTS: Record<ArmName, { x: number; y: number }> = {
 };
 const RIG_SCALE = 0.56;
 const RIG_PIVOTS: Record<RigPartName, { x: number; y: number }> = {
-  upperLeft: { x: 72, y: 29 }, upperRight: { x: 29, y: 29 },
-  foreLeft: { x: 39, y: 14 }, foreRight: { x: 39, y: 14 },
-  handLeft: { x: 41, y: 13 }, handRight: { x: 52, y: 13 },
+  upperLeft: { x: 76.5, y: 31.5 },
+  upperRight: { x: 32.5, y: 30 },
+  foreLeft: { x: 37, y: 28 },
+  foreRight: { x: 34, y: 28 },
+  handLeft: { x: 36.5, y: 10 },
+  handRight: { x: 51, y: 10 },
 };
+
+const RIG_ELBOW = {
+  Left: { x: -45, y: 82.5 },
+  Right: { x: 47, y: 84 },
+};
+const RIG_WRIST = 110;
+const WAVE_HAND_SCALE = 0.19;
+const WAVE_HAND_PIVOT = { x: 316, y: 575 };
 
 const TORSO = { x: 153, y: 174, w: 174, h: 212 };
 
-const SHOULDER_LEFT = { x: 176, y: 239 };
-const SHOULDER_RIGHT = { x: 310, y: 239 };
+const SHOULDER_LEFT = { x: 172, y: 240 };
+const SHOULDER_RIGHT = { x: 314, y: 240 };
 const ARM_OUT_ANGLE = 0.1;
 // Tek sol kolun selamlaşma/kaldırma açısı.
-const WAVE_ANGLE = (122 * Math.PI) / 180;
+const WAVE_ANGLE = (95 * Math.PI) / 180;
 
 type SpriteMap = Partial<Record<PartName, HTMLCanvasElement>>;
 type RigSpriteMap = Partial<Record<RigPartName, HTMLCanvasElement>>;
@@ -121,6 +135,26 @@ function prepareRigPart(source: HTMLImageElement, crop: Crop): HTMLCanvasElement
   return canvas;
 }
 
+function prepareWaveHand(source: HTMLImageElement): HTMLCanvasElement {
+  const crop = WAVE_HAND_CROP;
+  const canvas = document.createElement("canvas");
+  canvas.width = crop.w;
+  canvas.height = crop.h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return canvas;
+  ctx.drawImage(source, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+  const frame = ctx.getImageData(0, 0, crop.w, crop.h);
+  const p = frame.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i], g = p[i + 1], b = p[i + 2];
+    const spread = Math.max(r, g, b) - Math.min(r, g, b);
+    if (spread < 15 && Math.min(r, g, b) > 38) p[i + 3] = 0;
+    else if (spread < 22 && Math.min(r, g, b) > 75) p[i + 3] = Math.round(p[i + 3] * 0.28);
+  }
+  ctx.putImageData(frame, 0, 0);
+  return canvas;
+}
+
 function lerp(start: number, end: number, amount: number): number {
   return start + (end - start) * amount;
 }
@@ -149,14 +183,17 @@ export default function UlakMotion({ variant }: UlakMotionProps) {
     const armImage = new Image();
     const rigImage = new Image();
     const frontImage = new Image();
+    const waveHandImage = new Image();
 
     partImage.src = PART_SHEET;
     armImage.src = ARM_SHEET;
     rigImage.src = RIG_SHEET;
     frontImage.src = FRONT_REFERENCE;
+    waveHandImage.src = WAVE_HAND_SHEET;
 
     const sprites: SpriteMap = {};
     const rigSprites: RigSpriteMap = {};
+    let waveHandSprite: HTMLCanvasElement | null = null;
     let readyCount = 0;
     let animationFrame = 0;
     let startedAt = 0;
@@ -185,30 +222,62 @@ export default function UlakMotion({ variant }: UlakMotionProps) {
     };
 
     // Omuz -> üst kol -> dirsek -> ön kol -> bilek -> el zinciri.
-    const drawJointArm = (side: "Left" | "Right", shoulderX: number, shoulderY: number, shoulderAngle: number, elbowBend: number, wristAngle: number, handTurn = 0) => {
+    const drawJointArm = (
+      side: "Left" | "Right",
+      shoulderX: number,
+      shoulderY: number,
+      shoulderAngle: number,
+      elbowBend: number,
+      wristAngle: number,
+      raisedHand = false
+    ) => {
       const upperName: RigPartName = side === "Left" ? "upperLeft" : "upperRight";
       const foreName: RigPartName = side === "Left" ? "foreLeft" : "foreRight";
       const handName: RigPartName = side === "Left" ? "handLeft" : "handRight";
-      const upper=rigSprites[upperName], fore=rigSprites[foreName], hand=rigSprites[handName];
+
+      const upper = rigSprites[upperName];
+      const fore = rigSprites[foreName];
+      const hand = rigSprites[handName];
       if (!upper || !fore || !hand) return;
-      const up=RIG_PIVOTS[upperName], fp=RIG_PIVOTS[foreName], hp=RIG_PIVOTS[handName];
-      const elbowLocal = side === "Left" ? {x:-49*RIG_SCALE,y:91*RIG_SCALE} : {x:55*RIG_SCALE,y:91*RIG_SCALE};
+
+      const up = RIG_PIVOTS[upperName];
+      const fp = RIG_PIVOTS[foreName];
+      const hp = RIG_PIVOTS[handName];
+      const elbow = RIG_ELBOW[side];
+      const S = RIG_SCALE;
+
       ctx.save();
-      ctx.translate(shoulderX,shoulderY);
+      ctx.translate(shoulderX, shoulderY);
       ctx.rotate(shoulderAngle);
-      ctx.drawImage(upper,-up.x*RIG_SCALE,-up.y*RIG_SCALE,upper.width*RIG_SCALE,upper.height*RIG_SCALE);
-      ctx.translate(elbowLocal.x,elbowLocal.y);
-      ctx.rotate((side === "Left" ? -0.10 : 0.10)+elbowBend);
-      ctx.drawImage(fore,-fp.x*RIG_SCALE,-fp.y*RIG_SCALE,fore.width*RIG_SCALE,fore.height*RIG_SCALE);
-      ctx.translate(0,121*RIG_SCALE);
+
+      // Üst kol, omuz topuzunun merkezinden başlar.
+      ctx.drawImage(upper, -up.x * S, -up.y * S, upper.width * S, upper.height * S);
+
+      // Ön kol dirsek topuzunun merkezine bağlanır.
+      ctx.translate(elbow.x * S, elbow.y * S);
+      ctx.rotate((side === "Left" ? -0.1 : 0.1) + elbowBend);
+
+      // El bileğe bağlanır; ön kol sonradan çizilerek bilek birleşimi örtülür.
+      ctx.save();
+      ctx.translate(0, RIG_WRIST * S);
       ctx.rotate(wristAngle);
-      if (side === "Left" && variant === "farewell") ctx.rotate(handTurn);
-      if (side === "Left" && variant === "farewell") {
-        // Başparmak karakterin içine bakacak şekilde elin yatay yönünü düzelt.
-        ctx.drawImage(hand, -hp.x * RIG_SCALE, -hp.y * RIG_SCALE, hand.width * RIG_SCALE, hand.height * RIG_SCALE);
+
+      if (side === "Left" && variant === "farewell" && raisedHand && waveHandSprite) {
+        const k = WAVE_HAND_SCALE * S;
+        ctx.rotate(Math.PI);
+        ctx.drawImage(
+          waveHandSprite,
+          -WAVE_HAND_PIVOT.x * k,
+          -WAVE_HAND_PIVOT.y * k,
+          WAVE_HAND_CROP.w * k,
+          WAVE_HAND_CROP.h * k
+        );
       } else {
-        ctx.drawImage(hand, -hp.x * RIG_SCALE, -hp.y * RIG_SCALE, hand.width * RIG_SCALE, hand.height * RIG_SCALE);
+        ctx.drawImage(hand, -hp.x * S, -hp.y * S, hand.width * S, hand.height * S);
       }
+      ctx.restore();
+
+      ctx.drawImage(fore, -fp.x * S, -fp.y * S, fore.width * S, fore.height * S);
       ctx.restore();
     };
 
@@ -310,19 +379,9 @@ export default function UlakMotion({ variant }: UlakMotionProps) {
       }
 
       const breathing = reducedMotion ? 0 : Math.sin(now / 650) * (idle ? 2.1 : 1.0);
-      // Hoşçakal zarfı: kol yükselmeden önce kalkar, karakter yükselirken iner.
-      const waveIn = !welcome ? smoothstep(0.35, 1.45, t) : 0;
-      const waveOut = !welcome ? 1 - smoothstep(2.75, 3.25, t) : 0;
-      const waveAmt = waveIn * waveOut;
-      // Omuz ve dirsek sabitken yalnızca bilek 1.6 Hz hızla sallanır.
-      const waveWobble =
-        waveAmt > 0
-          ? Math.sin((t - 1.0) * Math.PI * 2 * 1.6) * 0.35 * waveAmt
-          : 0;
+      // Veda önce doğal duruşta başlar; ardından sol kol kontrollü biçimde Vulcan selamına kalkar.
+      const waveAmt = welcome ? 0 : smoothstep(0.55, 1.5, t);
       const armSway = 0;
-      const armSwayWrist = idle && !reducedMotion
-        ? Math.sin(idleT * 1.6) * 0.018
-        : 0;
       const legSway = idle && !reducedMotion ? Math.sin(idleT * 1.4) * 0.012 : 0;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -332,7 +391,7 @@ export default function UlakMotion({ variant }: UlakMotionProps) {
         ctx.save();
         ctx.globalAlpha = characterOpacity;
         ctx.translate(canvas.width / 2, 235 + characterY + breathing);
-        ctx.scale(0.576, 0.576);
+        ctx.scale(0.6336, 0.6336);
         ctx.translate(-canvas.width / 2, -235);
 
         // Front-view feet/legs match the supplied complete-character reference.
@@ -343,45 +402,38 @@ export default function UlakMotion({ variant }: UlakMotionProps) {
         drawPart("legRight", 166, 288, 72, 164, TOE_OUT_ANGLE + legSway, 36, 34);
         drawPart("legLeft", 242, 288, 72, 164, -TOE_OUT_ANGLE - legSway, 36, 34);
 
-        // Kollar tek bir sabit z-sırasında, daima gövdenin arkasında çizilir.
+        // Omuz ve kollar gövdenin arkasında çizilir; kaynak parçaların eklemleri korunur.
         const rigReady = Boolean(
           rigSprites.upperLeft && rigSprites.foreLeft && rigSprites.handLeft &&
           rigSprites.upperRight && rigSprites.foreRight && rigSprites.handRight
         );
 
         if (rigReady) {
-          // Sağ kolun normal duruşu, sol kolun ayna simetriğidir.
-          drawJointArm(
-            "Right",
-            SHOULDER_RIGHT.x,
-            SHOULDER_RIGHT.y,
-            0.12,
-            -0.18,
-            0
-          );
-
-          // Sol kol: omuzdan dışa kalkar, dirsek bükülür; yalnızca bilek sallanır.
-          const leftShoulder = -0.12 + armSway + waveAmt * 1.57;
-          const leftElbow = 0.18 + waveAmt * 1.27;
-          const leftWrist = waveWobble + armSwayWrist;
+          drawJointArm("Right", SHOULDER_RIGHT.x, SHOULDER_RIGHT.y, 0.12, -0.18, 0);
           drawJointArm(
             "Left",
             SHOULDER_LEFT.x,
             SHOULDER_LEFT.y,
-            leftShoulder,
-            leftElbow,
-            leftWrist,
-            Math.PI * waveAmt
+            -0.12 + armSway + waveAmt * WAVE_ANGLE,
+            0.18 + waveAmt * 0.95,
+            0,
+            waveAmt > 0.04
           );
         } else {
-          // Tek-parça sprite yedeğinde bilek ayrı hareket edemez.
           drawArm("armRight", SHOULDER_RIGHT.x, SHOULDER_RIGHT.y, -(ARM_OUT_ANGLE + armSway));
-          const fallbackLeftAngle = lerp(ARM_OUT_ANGLE, WAVE_ANGLE, waveAmt);
-          drawArm("armLeft", SHOULDER_LEFT.x, SHOULDER_LEFT.y, fallbackLeftAngle);
         }
 
         drawPart("torso", TORSO.x, TORSO.y, TORSO.w, 212);
         drawPart("head", 119, 8, 242, 198, nod, 121, 176);
+
+        if (!rigReady) {
+          drawArm(
+            "armLeft",
+            SHOULDER_LEFT.x,
+            SHOULDER_LEFT.y,
+            lerp(ARM_OUT_ANGLE, WAVE_ANGLE, waveAmt)
+          );
+        }
         ctx.restore();
       }
 
@@ -415,6 +467,7 @@ export default function UlakMotion({ variant }: UlakMotionProps) {
       for (const name of Object.keys(RIG_CROPS) as RigPartName[]) rigSprites[name] = prepareRigPart(rigImage, RIG_CROPS[name]);
       sprites.legLeft = preparePart(frontImage, FRONT_LEG_CROPS.legLeft, "checker");
       sprites.legRight = preparePart(frontImage, FRONT_LEG_CROPS.legRight, "checker");
+      waveHandSprite = prepareWaveHand(waveHandImage);
 
       if (variant === "welcome") {
         start();
@@ -441,10 +494,12 @@ export default function UlakMotion({ variant }: UlakMotionProps) {
     armImage.onload = onAssetsReady;
     rigImage.onload = onAssetsReady;
     frontImage.onload = onAssetsReady;
+    waveHandImage.onload = onAssetsReady;
     partImage.onerror = () => console.error("ULAK parça görseli yüklenemedi:", PART_SHEET);
     armImage.onerror = () => console.error("ULAK kol görseli yüklenemedi:", ARM_SHEET);
     rigImage.onerror = () => console.error("ULAK eklemli uzuv görseli yüklenemedi:", RIG_SHEET);
     frontImage.onerror = () => console.error("ULAK önden referans görseli yüklenemedi:", FRONT_REFERENCE);
+    waveHandImage.onerror = () => console.error("ULAK selamlama eli yüklenemedi:", WAVE_HAND_SHEET);
 
     return () => {
       disposed = true;
@@ -454,10 +509,12 @@ export default function UlakMotion({ variant }: UlakMotionProps) {
       armImage.onload = null;
       rigImage.onload = null;
       frontImage.onload = null;
+      waveHandImage.onload = null;
       partImage.onerror = null;
       armImage.onerror = null;
       rigImage.onerror = null;
       frontImage.onerror = null;
+      waveHandImage.onerror = null;
     };
   }, [variant, replayKey]);
 
