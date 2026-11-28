@@ -12,6 +12,7 @@ type GeneratedStory = {
   index?: number;
   narration?: string;
   summary?: string;
+  articleBody?: string[];
   whyImportant?: string;
   imageQuery?: string;
   imageEntities?: string[];
@@ -204,6 +205,7 @@ DOĞRULUK:
 HER HABER İÇİN:
 - narration: ULAK'ın seslendireceği 2-3 kısa, akıcı cümle. Bir televizyon haber sunucusu gibi doğal konuş.
 - summary: 2-3 kısa cümlelik haber özeti.
+- articleBody: ULAK sitesinde haberin devamı olarak okunacak 4-6 kısa paragraf. Yalnızca verilen başlık ve mevcut açıklamadaki doğrulanabilir bilgileri kullan; kaynakta olmayan ayrıntı, alıntı, sayı, kişi veya olay ekleme. Bilgi sınırlıysa metni kısa tut, belirsizliği açıkça belirt. Başka sitelerden metin kopyalama; özgün ve tarafsız bir editoryal anlatım yaz.
 - whyImportant: Neden önemli olduğunu açıkla.
 - imageQuery: Haber konusunu somut biçimde anlatan İngilizce 2-5 kelime.
 - imageEntities: Yalnızca haberde gerçekten geçen özel isimler.
@@ -411,6 +413,10 @@ ${newsText}
           broadcastImageLicenseUrl: commonsImage?.imageLicenseUrl || "",
           broadcastImageArtist: commonsImage?.imageArtist || "",
           broadcastImageCredit: commonsImage?.imageCredit || "",
+          articleBody:
+            Array.isArray(story?.articleBody)
+              ? story.articleBody.filter((paragraph): paragraph is string => typeof paragraph === "string" && paragraph.trim().length > 0).slice(0, 6)
+              : [],
           editorialSummary:
             typeof story?.summary === "string" && story.summary.trim()
               ? story.summary.trim()
