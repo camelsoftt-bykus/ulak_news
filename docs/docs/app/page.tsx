@@ -50,6 +50,7 @@ export default function Home() {
     timeZone: "Europe/Istanbul",
   }).format(new Date());
   const version = bulletin?.generatedAt ? encodeURIComponent(bulletin.generatedAt) : "";
+  const isVideoFresh = Boolean(bulletin?.generatedAt && Date.now() - new Date(bulletin.generatedAt).getTime() < 24 * 60 * 60 * 1000);
   const publishedAt = bulletin?.generatedAt
     ? new Intl.DateTimeFormat("tr-TR", {
         dateStyle: "long", timeStyle: "short", timeZone: "Europe/Istanbul",
@@ -101,7 +102,7 @@ export default function Home() {
               {publishedAt ? `Son bülten: ${publishedAt} · ${bulletin?.news?.length ?? 0} haber` : "Yeni video bülteni hazırlandığında burada yayımlanacak."}
             </p>
           </div>
-          {bulletin?.generatedAt ? (
+          {isVideoFresh ? (
             <div style={{ padding: 16 }}>
               <video
                 key={version}
@@ -123,7 +124,7 @@ export default function Home() {
             </div>
           ) : (
             <div style={{ padding: 20, color: "#c8bdae", fontSize: 14, lineHeight: 1.7 }}>
-              Yeni video henüz yayımlanmadı. Son başarılı yayın hazır olduğunda video oynatıcı burada görünecek.
+              Son video bülteninin güncelliği 24 saati aştığı için eski kayıt gösterilmiyor. Yeni günlük video yayımlandığında burada oynatılacak.
             </div>
           )}
         </section>
