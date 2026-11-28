@@ -330,13 +330,12 @@ ${newsText}
       );
     }
 
+    // Modelden haberleri kaynak sırasıyla üretmesini istiyoruz. JSON şemasında
+    // index alanı zorunlu olmadığı için, doğru sayıda hikâye geldiğinde sıralı
+    // eşleştirme yapıyoruz; eksik/tekrarlı index yüzünden bütün bülteni düşürmüyoruz.
     if (
       !Array.isArray(result.stories) ||
-      result.stories.length !== news.length ||
-      new Set(result.stories.map((story) => story.index)).size !== news.length ||
-      !Array.from({ length: news.length }, (_, index) =>
-        result.stories?.some((story) => story.index === index + 1)
-      ).every(Boolean)
+      result.stories.length !== news.length
     ) {
       return Response.json(
         {
@@ -350,9 +349,7 @@ ${newsText}
     }
 
     const stories = news.map((item, index) => {
-      const story = result.stories?.find(
-        (entry) => entry.index === index + 1
-      );
+      const story = result.stories?.[index];
 
       const narration =
         cleanNarration(story?.narration) ||
