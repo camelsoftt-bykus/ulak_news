@@ -9,7 +9,8 @@ export type NewsItem = {
   title: string;
   link: string;
   summary: string;
-  editorialSummary?: string;\n  articleBody?: string[];
+  editorialSummary?: string;
+  articleBody?: string[];
   whyImportant?: string;
   publishedAt: string | null;
   imageUrl?: string;
