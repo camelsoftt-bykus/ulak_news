@@ -233,8 +233,8 @@ async function main() {
       `Yüklenen haber görseli: ${imageStats.loaded}; tam ekran yayın görseli: ${imageStats.broadcast}`
     );
     if (daily.news.length > 0 && imageStats.broadcast < daily.news.length) {
-      throw new Error(
-        `Tam ekran yayın görseli eksik: ${imageStats.broadcast}/${daily.news.length}. Görselleri eksik bülten yayımlanmayacak.`
+      console.warn(
+        `Bazı haberlerde lisansı doğrulanmış tam ekran görsel bulunamadı: ${imageStats.broadcast}/${daily.news.length}. Eksik görsellerde ULAK stüdyo sunumu devam edecek; video üretimi durdurulmayacak.`
       );
     }
 
