@@ -11,7 +11,7 @@ type Bulletin = {
 };
 
 const sections = [
-  { name: "Sincan & Etimesgut", id: "yerel-gundem" },
+  { name: "Yerel Gündem", id: "yerel-gundem" },
   { name: "Ankara", id: "ankara" },
   { name: "Türkiye", id: "turkiye" },
   { name: "Dünya", id: "dunya" },
@@ -20,6 +20,7 @@ const sections = [
 
 export default function Home() {
   const [bulletin, setBulletin] = useState<Bulletin | null>(null);
+  const [activeSection, setActiveSection] = useState("Tümü");
 
   useEffect(() => {
     let active = true;
@@ -62,19 +63,32 @@ export default function Home() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#766e64", fontSize: 12 }}>
             <span>{today}</span><span>TÜRKİYE’DEN DÜNYAYA</span>
           </div>
-          <Link href="/" aria-label="ULAK’TAN HABERLER ana sayfa" className="masthead-brand"><img className="masthead-emblem" src="/ulak-gazete-amblem.jpg" alt="ULAK Gazete amblemi" /><span className="masthead-wordmark"><strong>ULAK’TAN</strong><b>HABERLER</b><small>Dijital Haber Platformu · Teknoloji ve Bilim Rehberiniz</small></span></Link>
-          <nav style={{ borderTop: "3px double #3b352e", borderBottom: "1px solid #3b352e", padding: "10px 0", display: "flex", justifyContent: "center", flexWrap: "wrap", gap: "10px 28px", fontSize: 13, fontWeight: 700 }}>
-            {sections.map((section) => <a key={section.id} href={"#" + section.id}>{section.name}</a>)}
+          <Link href="/" aria-label="ULAK’TAN HABERLER ana sayfa" className="masthead-brand"><span className="masthead-emblem-frame"><img className="masthead-emblem" src="/1795820554734.jpg" alt="ULAK Gazete amblemi" /></span><span className="masthead-wordmark"><strong>ULAK’TAN</strong><b>HABERLER</b><small>Dijital Haber Platformu · Teknoloji ve Bilim Rehberiniz</small></span></Link>
+          <div className="newspaper-intro masthead-intro" style={{ textAlign: "center", margin: "14px 0 12px" }}>
+            <div style={{ fontSize: 11, letterSpacing: 3, fontWeight: 800, color: "#9a5c2c" }}>ULAK’TAN HABERLER · GÜNÜN GAZETESİ</div>
+            <h1 style={{ fontFamily: "Georgia, serif", fontSize: "clamp(28px, 4vw, 42px)", margin: "8px 0" }}>Gündem, olduğu gibi.</h1>
+            <p style={{ color: "#756d63", margin: 0 }}>Türkiye’den ve dünyadan, doğru haberin adresi.</p>
+          </div>
+          <nav className="masthead-category-nav" aria-label="Haber kategorileri">
+            {sections.map((section) => (
+              <button
+                key={section.id}
+                type="button"
+                className={activeSection === section.name ? "is-active" : ""}
+                aria-pressed={activeSection === section.name}
+                onClick={() => {
+                  setActiveSection(section.name);
+                  document.getElementById("haber-akisi")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              >
+                {section.name === "Bilim ve Uzay" ? "BİLİM & UZAY" : section.name.toLocaleUpperCase("tr-TR")}
+              </button>
+            ))}
           </nav>
         </div>
       </header>
       <UlakMotion variant="welcome" />
       <section className="container" style={{ paddingTop: 28, paddingBottom: 12 }}>
-        <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <div style={{ fontSize: 11, letterSpacing: 3, fontWeight: 800, color: "#9a5c2c" }}>ULAK’TAN HABERLER · GÜNÜN GAZETESİ</div>
-          <h1 style={{ fontFamily: "Georgia, serif", fontSize: "clamp(28px, 4vw, 42px)", margin: "8px 0" }}>Gündem, olduğu gibi.</h1>
-          <p style={{ color: "#756d63", margin: 0 }}>Türkiye’den ve dünyadan, doğru haberin adresi.</p>
-        </div>
         <section aria-labelledby="ulak-sunuyor" style={{ margin: "0 0 34px", border: "1px solid #d8d0c4", background: "#211e1b", color: "#f8f1e7", borderRadius: 10, overflow: "hidden" }}>
           <div style={{ padding: "18px 20px 12px", borderBottom: "1px solid #50483f" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap", marginBottom: 16 }}>
@@ -113,7 +127,7 @@ export default function Home() {
             </div>
           )}
         </section>
-        <NewsFeed />
+        <div id="haber-akisi" className="news-feed-anchor"><NewsFeed selectedSection={activeSection} /></div>
       </section>
       <UlakMotion variant="farewell" />
       <footer style={{ marginTop: 36, borderTop: "3px double #3b352e", background: "#f2ece1" }}>
