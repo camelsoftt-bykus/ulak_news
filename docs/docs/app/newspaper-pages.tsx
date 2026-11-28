@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { NewsItem } from "./news-feed";
 
-type NewspaperItem = NewsItem & { categoryLabel: string };
+type NewspaperItem = NewsItem & { categoryLabel: string; articleBody?: string[] };
 type Props = { items: NewspaperItem[]; generatedAt?: string };
 
 const PER_PAGE = 1;
@@ -16,6 +16,10 @@ function formatEditionDate(value?: string): string {
     : date.toLocaleDateString("tr-TR", {
         timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric",
       });
+}
+
+function storySlug(title: string): string {
+  return title.toLocaleLowerCase("tr-TR").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/ı/g, "i").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
 
 function formatStoryDate(value?: string | null): string {
@@ -93,7 +97,7 @@ export default function NewspaperPages({ items, generatedAt }: Props) {
       {leadStory ? <h2>{item.title}</h2> : <h3>{item.title}</h3>}
       <p>{item.editorialSummary || item.summary || "Bu haber için özet bulunmuyor."}</p>
       {item.whyImportant && <p className="np-why"><strong>Neden önemli?</strong> {item.whyImportant}</p>}
-      {item.link ? <a href={item.link} target="_blank" rel="noopener noreferrer">Haberin devamı →</a> : <span className="np-source-unavailable">Kaynak bağlantısı mevcut değil.</span>}
+      <a href={`/haber/${storySlug(item.title)}`}>ULAK’ta devamını oku →</a>
     </>
   );
 
