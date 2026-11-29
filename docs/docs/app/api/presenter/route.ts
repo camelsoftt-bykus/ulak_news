@@ -177,7 +177,20 @@ export async function GET(request: Request) {
       .filter((item, index) =>
         !filteredNews.slice(0, index).some((prior) => storySimilarity(item.title, prior.title))
       )
-      .slice(0, 10);
+      .slice(0, 8);
+
+    if (news.length !== 8) {
+      console.warn(`[ULAK yayın kapısı] Sekiz benzersiz haber bulunamadı: ${news.length}/8. Önceki yayın korunacak.`);
+      return Response.json(
+        {
+          error: "Yayın için yeterli sayıda güncel ve benzersiz haber bulunamadı.",
+          code: "INSUFFICIENT_NEWS",
+          requiredNews: 8,
+          availableNews: news.length
+        },
+        { status: 503 }
+      );
+    }
 
     const newsText = news.map((item, index) => `
 HABER ${index + 1}
