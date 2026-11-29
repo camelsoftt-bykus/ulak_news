@@ -1,0 +1,61 @@
+name: ULAK Synthetic Video Render Smoke Test
+
+on:
+  push:
+    branches:
+      - fix/ulak-safe-publish-gate-2026-11-29
+  pull_request:
+    branches:
+      - fix/ulak-safe-publish-gate-2026-11-29
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: FFmpeg kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Bağımlılıkları ve Chromium'u kur
+        working-directory: docs/docs
+        run: |
+          npm install --no-save --package-lock=false
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+
+      - name: Gerçek API kullanmadan sentetik haber ve WAV üret
+        working-directory: docs/docs
+        run: node scripts/create-render-smoke-fixture.mjs "$RUNNER_TEMP/ulak-render-smoke"
+
+      - name: Tarayıcıda sentetik video kaydı oluştur
+        working-directory: docs/docs
+        env:
+          ULAK_DATA_DIR: ${{ runner.temp }}/ulak-render-smoke
+        run: node scripts/render-video.mjs
+
+      - name: MP4, ses/görüntü akışı ve süreleri doğrula
+        working-directory: docs/docs
+        run: node scripts/validate-publication.mjs "$RUNNER_TEMP/ulak-render-smoke"
+
+      - name: Test videosunu sakla
+        uses: actions/upload-artifact@v4
+        with:
+          name: ulak-synthetic-render-smoke
+          path: |
+            ${{ runner.temp }}/ulak-render-smoke/daily.mp4
+            ${{ runner.temp }}/ulak-render-smoke/daily-poster.jpg
+            ${{ runner.temp }}/ulak-render-smoke/daily.json
+          retention-days: 3
