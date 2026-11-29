@@ -140,6 +140,7 @@ jobs:
             docs/docs/public/data/seg-07.wav \
             docs/docs/public/data/seg-08.wav \
             docs/docs/public/data/seg-09.wav
+          git add -A -- "docs/docs/public/data/seg-*.wav"
           git commit -m "Günlük ULAK video haber bültenini yayımla"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push
