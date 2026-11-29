@@ -32,6 +32,7 @@ export function promoteStagedPublication(stagingDir, targetDir) {
   fs.mkdirSync(backup, { recursive: false });
   const backedUp = [];
   const promoted = [];
+  const staleSegments = fs.readdirSync(target).filter((name) => /^seg-\\d+\\.wav$/.test(name) && !FILES.includes(name));
 
   try {
     for (const name of FILES) {
@@ -39,6 +40,11 @@ export function promoteStagedPublication(stagingDir, targetDir) {
       if (!exists(source) || !fs.statSync(source).isFile() || fs.statSync(source).size === 0) {
         throw new Error(`Staging çıktısı eksik veya boş: ${name}`);
       }
+    }
+
+    for (const name of staleSegments) {
+      fs.renameSync(path.join(target, name), path.join(backup, name));
+      backedUp.push(name);
     }
 
     for (const name of FILES) {
