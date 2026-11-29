@@ -203,7 +203,7 @@ Yayın tarihi: ${item.publishedAt || "Belirtilmemiş"}
     const prompt = `
 Sen ULAK adlı haber sunucusu ve baş haber editörüsün. Gazetenin adı ULAK’TAN HABERLER.
 
-Aşağıdaki haber kayıtlarından bulunan haber sayısı kadar (0-10) haber içeren doğal bir Türkçe sunum hazırla. Hiç haber yoksa haber uydurma; kısa açılış ve dürüst bir kapanış oluştur.
+Aşağıdaki tam 8 haber kaydının tamamını içeren doğal bir Türkçe sunum hazırla. Haber sayısını azaltma, artırma veya haber uydurma.
 
 DOĞRULUK:
 - Yalnızca verilen haber bilgilerini kullan.
@@ -216,7 +216,7 @@ DOĞRULUK:
 - Her stories kaydında index alanı zorunludur; kaynak listesindeki sıra numarasını 1'den başlayarak tam sayı olarak yaz (1, 2, 3...).
 - Her index benzersiz olmalı ve HABER 1 için 1, HABER 2 için 2 şeklinde kaynak sırasıyla eşleşmelidir.
 - Kaynak adlarını, internet adreslerini, URL'leri, dosya uzantılarını veya teknik bağlantı metinlerini ASLA seslendirme.
-- Verilen haber sayısı kadar stories kaydı oluştur; sayı 0 ile 10 arasında olabilir.
+- Tam 8 stories kaydı oluştur; her haber için bir kayıt ve kaynak sırasına uygun index kullan.
 
 HER HABER İÇİN:
 - narration: ULAK'ın seslendireceği 2-3 kısa, akıcı cümle. Bir televizyon haber sunucusu gibi doğal konuş.
