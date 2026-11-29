@@ -54,7 +54,7 @@ export async function validatePublication(stagingDir, { ffprobePath = "ffprobe" 
   const normalizedTitles = daily.news.map((item) => item.title
     .toLocaleLowerCase("tr-TR")
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .replace(/ı/g, "i")
     .replace(/[^a-z0-9]+/g, " ")
     .trim());
