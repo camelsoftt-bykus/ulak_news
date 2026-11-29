@@ -6,11 +6,11 @@ import { execFile } from "node:child_process";
 const execFileAsync = promisify(execFile);
 
 export async function verifySegments({ daily, dataDir, ffprobePath = "ffprobe" }) {
-  if (!Array.isArray(daily?.news) || daily.news.length > 10) {
-    throw new Error("0-10 haber gerekli.");
+  if (!Array.isArray(daily?.news) || daily.news.length !== 8) {
+    throw new Error("Tam 8 haber gerekli.");
   }
-  if (!Array.isArray(daily?.speechSegments) || daily.speechSegments.length !== daily.news.length + 2) {
-    throw new Error("Haber sayısı + açılış/kapanış kadar speechSegments gerekli.");
+  if (!Array.isArray(daily?.speechSegments) || daily.speechSegments.length !== 10) {
+    throw new Error("Tam 10 speechSegments (intro + 8 story + closing) gerekli.");
   }
 
   const types = daily.speechSegments.map((segment) => segment?.type);
