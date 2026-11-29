@@ -1,5 +1,6 @@
 import Parser from "rss-parser";
 import { newsSources } from "./news-sources";
+import { isFreshNewsDate, normalizeArticleUrl } from "./news-freshness.mjs";
 
 const parser = new Parser({
   customFields: {
@@ -836,30 +837,22 @@ export async function collectRssNews(): Promise<CollectedNews[]> {
   lastSourceStatus = results.map((result) => result.status);
 
   const collected = results.flatMap((result) => result.items);
+  // Haber tarihi eksik veya çözümlenemeyen kayıtlar güncel kabul edilmez.
+  // Böylece tarihsiz RSS kayıtlarının eski haberleri bültene taşıması engellenir.
   const now = Date.now();
-  const maxAgeMs = 72 * 60 * 60 * 1000;
   const freshNews = collected.filter((item) => {
-    if (!item.publishedAt) {
-      console.info("[ULAK haber] Yayın tarihi yok; haber tarih etiketi olmadan dahil edildi:", item.title);
-      return true;
+    const fresh = isFreshNewsDate(item.publishedAt, now);
+    if (!fresh) {
+      console.info("[ULAK haber] Tarih eksik, geçersiz veya 72 saat dışında; kayıt atlandı:", item.title);
     }
-    const published = new Date(item.publishedAt).getTime();
-    if (!Number.isFinite(published)) {
-      console.warn("[ULAK haber] Yayın tarihi okunamadığı için atlandı:", item.title);
-      return false;
-    }
-    const age = now - published;
-    if (age < -60 * 60 * 1000 || age > maxAgeMs) {
-      console.info("[ULAK haber] Güncellik filtresi nedeniyle atlandı:", item.title, item.publishedAt);
-      return false;
-    }
-    return true;
+    return fresh;
   });
+
   const uniqueNews = new Map<string, CollectedNews>();
 
   for (const item of freshNews) {
     if (!isValidNews(item)) continue;
-    const key = item.link.replace(/\/$/, "").toLowerCase();
+    const key = normalizeArticleUrl(item.link);\n    if (!key) continue;
     if (!uniqueNews.has(key)) uniqueNews.set(key, item);
   }
 
