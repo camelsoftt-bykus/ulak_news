@@ -66,10 +66,12 @@ export async function validatePublication(stagingDir, { ffprobePath = "ffprobe" 
     assert(fs.existsSync(file) && fs.statSync(file).size > 44, `WAV eksik veya boş: ${filename}`);
     const data = await probe(file, [
       "-show_entries", "stream=codec_type,codec_name",
-      "-show_entries", "format=duration"
+      "-show_entries", "format=format_name,duration"
     ], ffprobePath);
     assert(data.streams?.some((s) => s.codec_type === "audio" && s.codec_name),
       `WAV ses akışı doğrulanamadı: ${filename}`);
+    const formatNames = String(data.format?.format_name || "").split(",");
+    assert(formatNames.includes("wav"), `Dosya WAV kapsayıcısında değil: ${filename}`);
     const duration = Number(data.format?.duration);
     assert(Number.isFinite(duration) && duration > 0, `WAV süresi geçersiz: ${filename}`);
     totalAudioSeconds += duration;
