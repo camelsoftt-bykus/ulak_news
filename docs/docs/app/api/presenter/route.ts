@@ -3,6 +3,7 @@ import {
   collectRssNews,
   findCommonsImage
 } from "@/lib/rss-reader";
+import { validateStoryIndexes } from "@/lib/story-index.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
