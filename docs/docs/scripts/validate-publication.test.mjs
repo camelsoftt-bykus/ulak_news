@@ -61,12 +61,12 @@ if (file.endsWith("daily.mp4")) {
       { codec_type: "video", codec_name: "h264", width: 1280, height: 720 },
       { codec_type: "audio", codec_name: "aac" }
     ],
-    format: { duration: "10" }
+    format: { format_name: "mov,mp4,m4a,3gp,3g2,mj2", duration: "10" }
   }));
 } else {
   process.stdout.write(JSON.stringify({
     streams: [{ codec_type: "audio", codec_name: "pcm_s16le" }],
-    format: { duration: "1" }
+    format: { format_name: "wav", duration: "1" }
   }));
 }
 `);
