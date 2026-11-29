@@ -82,3 +82,23 @@ test("bozuk WAV reddedilir", async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("MP3 içeriği WAV uzantısıyla sunulursa reddedilir", async () => {
+  const dir = makeDirectory();
+  const fakeWav = path.join(dir, "seg-04.wav");
+  const mp3 = path.join(dir, "wrong-container.mp3");
+  try {
+    execFileSync("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-y",
+      "-f", "lavfi", "-i", "sine=frequency=440:duration=0.15",
+      "-c:a", "libmp3lame", mp3
+    ]);
+    fs.copyFileSync(mp3, fakeWav);
+    await assert.rejects(
+      verifySegments({ daily: makeDaily(), dataDir: dir }),
+      /WAV biçim\/codec\/süre doğrulaması başarısız/
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
