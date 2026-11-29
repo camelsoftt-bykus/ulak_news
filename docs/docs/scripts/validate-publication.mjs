@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
+import { normalizeArticleUrl } from "../lib/news-freshness.mjs";
 
 const execFileAsync = promisify(execFile);
 const EXPECTED_NEWS = 8;
@@ -47,6 +48,18 @@ export async function validatePublication(stagingDir, { ffprobePath = "ffprobe" 
     typeof item?.title === "string" && item.title.trim() &&
     typeof item?.link === "string" && /^https:\/\//i.test(item.link)
   ), "Her haberin başlığı ve HTTPS kaynak bağlantısı bulunmalı.");
+  const canonicalLinks = daily.news.map((item) => normalizeArticleUrl(item.link));
+  assert(canonicalLinks.every(Boolean) && new Set(canonicalLinks).size === EXPECTED_NEWS,
+    "Haber kaynak bağlantıları benzersiz ve geçerli HTTPS URL'leri olmalı.");
+  const normalizedTitles = daily.news.map((item) => item.title
+    .toLocaleLowerCase("tr-TR")
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/ı/g, "i")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim());
+  assert(new Set(normalizedTitles).size === EXPECTED_NEWS,
+    "Yayın bülteninde yinelenen haber başlığı bulunamaz.");
   assert(Array.isArray(daily.audioSegments) && daily.audioSegments.length === EXPECTED_SEGMENTS,
     "audioSegments tam 10 dosya içermeli.");
 
