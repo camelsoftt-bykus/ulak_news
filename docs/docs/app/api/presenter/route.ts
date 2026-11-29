@@ -199,6 +199,8 @@ DOĞRULUK:
 - Haberler arasında gerektiğinde “Şimdi ...”, “Bir başka önemli gelişme ...” gibi kısa ve doğal geçişler kullansın; geçişlerde olmayan bir olay yeri bağlantısı veya canlı yayın izlenimi uydurmasın.
 - Başlığı aynen tekrar etme; dinleyiciye olayı kısa bir bağlamla anlat.
 - Haber sırasını değiştirme.
+- Her stories kaydında index alanı zorunludur; kaynak listesindeki sıra numarasını 1'den başlayarak tam sayı olarak yaz (1, 2, 3...).
+- Her index benzersiz olmalı ve HABER 1 için 1, HABER 2 için 2 şeklinde kaynak sırasıyla eşleşmelidir.
 - Kaynak adlarını, internet adreslerini, URL'leri, dosya uzantılarını veya teknik bağlantı metinlerini ASLA seslendirme.
 - Verilen haber sayısı kadar stories kaydı oluştur; sayı 0 ile 10 arasında olabilir.
 
@@ -332,9 +334,6 @@ ${newsText}
       );
     }
 
-    // Modelden haberleri kaynak sırasıyla üretmesini istiyoruz. JSON şemasında
-    // index alanı zorunlu olmadığı için, doğru sayıda hikâye geldiğinde sıralı
-    // eşleştirme yapıyoruz; eksik/tekrarlı index yüzünden bütün bülteni düşürmüyoruz.
     if (
       !Array.isArray(result.stories) ||
       result.stories.length !== news.length
@@ -350,8 +349,35 @@ ${newsText}
       );
     }
 
+    // Haber metnini yalnızca açık ve doğrulanmış sıra numarasıyla kaynak kaydına bağla.
+    // Eksik, yinelenen veya aralık dışı index durumunda yanlış haber-kaynak eşleşmesi yapma.
+    const storyIndexes = result.stories.map((story) => story?.index);
+    const validStoryIndexes =
+      storyIndexes.every((index) =>
+        Number.isInteger(index) && index >= 1 && index <= news.length
+      ) &&
+      new Set(storyIndexes).size === news.length;
+
+    if (!validStoryIndexes) {
+      return Response.json(
+        {
+          error: "Gemini haber sıra numaraları kaynaklarla eşleşmiyor; bülten yayınlanmadı.",
+          code: "INVALID_STORY_INDEXES",
+          requiredIndexes: news.map((_, index) => index + 1),
+          receivedIndexes: storyIndexes.map((index) =>
+            Number.isInteger(index) ? index : null
+          )
+        },
+        { status: 502 }
+      );
+    }
+
+    const storiesByIndex = new Map(
+      result.stories.map((story) => [story.index as number, story])
+    );
+
     const stories = news.map((item, index) => {
-      const story = result.stories?.[index];
+      const story = storiesByIndex.get(index + 1);
 
       const narration =
         cleanNarration(story?.narration) ||
