@@ -27,3 +27,8 @@ test("article URL validation rejects non-HTTPS and private hosts", () => {
   assert.equal(isSafeArticleUrl("https://127.0.0.1/haber"), false);
   assert.equal(isSafeArticleUrl("https://example.com/haber"), true);
 });
+
+test("article URL validation rejects literal IPv4 and IPv6 hosts", () => {
+  assert.equal(isSafeArticleUrl("https://8.8.8.8/news"), false);
+  assert.equal(isSafeArticleUrl("https://[::ffff:7f00:1]/news"), false);
+});
