@@ -852,7 +852,8 @@ export async function collectRssNews(): Promise<CollectedNews[]> {
 
   for (const item of freshNews) {
     if (!isValidNews(item)) continue;
-    const key = normalizeArticleUrl(item.link);\n    if (!key) continue;
+    const key = normalizeArticleUrl(item.link);
+    if (!key) continue;
     if (!uniqueNews.has(key)) uniqueNews.set(key, item);
   }
 
