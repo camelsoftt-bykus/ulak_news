@@ -37,6 +37,10 @@ jobs:
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
 
+      - name: Yayın güvenliği testlerini çalıştır
+        working-directory: docs/docs
+        run: node --test scripts/*.test.mjs
+
       - name: İzole staging alanını hazırla
         shell: bash
         run: |
@@ -106,9 +110,7 @@ jobs:
 
       - name: Staging verisinden video oluştur
         working-directory: docs/docs
-        env:
-          ULAK_DATA_DIR: ${{ env.ULAK_STAGING_DIR }}
-        run: node scripts/render-video.mjs
+        run: ULAK_DATA_DIR="$ULAK_STAGING_DIR" node scripts/render-video.mjs
 
       - name: Yayın kapısını çalıştır
         working-directory: docs/docs
