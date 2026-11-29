@@ -358,7 +358,10 @@ ${newsText}
     const validStoryIndexes =
       storiesAreObjects &&
       storyIndexes.every((index) =>
-        Number.isInteger(index) && index >= 1 && index <= news.length
+        typeof index === "number" &&
+        Number.isInteger(index) &&
+        index >= 1 &&
+        index <= news.length
       ) &&
       new Set(storyIndexes).size === news.length;
 
