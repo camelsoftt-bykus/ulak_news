@@ -8,7 +8,9 @@ import { verifySegments } from "./verify-segments.mjs";
 const execFileAsync = promisify(execFile);
 
 const ROOT = process.cwd();
-const DATA_DIR = path.join(ROOT, "public", "data");
+const DATA_DIR = process.env.ULAK_DATA_DIR
+  ? path.resolve(process.env.ULAK_DATA_DIR)
+  : path.join(ROOT, "public", "data");
 
 const DAILY_JSON = path.join(DATA_DIR, "daily.json");
 const DAILY_WAV = path.join(DATA_DIR, "daily.wav");
