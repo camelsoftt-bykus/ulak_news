@@ -2373,3 +2373,49 @@ a {
     transition: none;
   }
 }
+
+
+/* Koyu tuğla fotoğraflı gazete manşeti: açık, yüksek kontrastlı tipografi */
+.newspaper-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 26px 18px 24px;
+  border-top: 1px solid rgba(255, 245, 229, .42);
+  border-bottom: 1px solid rgba(255, 245, 229, .42);
+  background-color: #17191c !important;
+  background-image:
+    linear-gradient(100deg, rgba(9, 12, 16, .82) 0%, rgba(12, 14, 18, .67) 48%, rgba(9, 12, 16, .78) 100%),
+    url("/1795979228691.jpg") !important;
+  background-size: cover !important;
+  background-position: center 48% !important;
+  background-repeat: no-repeat !important;
+  background-blend-mode: normal !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .10),
+    inset 0 -1px 0 rgba(0, 0, 0, .28);
+}
+.newspaper-intro::before {
+  background: linear-gradient(90deg, #d5aa79, #f3dfc4) !important;
+  box-shadow: 0 0 12px rgba(0, 0, 0, .35);
+}
+.newspaper-intro > div:first-child {
+  color: #f1d5b1 !important;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, .8);
+}
+.newspaper-intro h1 {
+  color: #fffaf2 !important;
+  text-shadow:
+    0 2px 3px rgba(0, 0, 0, .88),
+    0 5px 16px rgba(0, 0, 0, .62);
+}
+.newspaper-intro p {
+  color: #f0e8dc !important;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, .9);
+}
+@media (max-width: 640px) {
+  .newspaper-intro {
+    padding: 21px 12px 19px;
+    background-position: center center !important;
+  }
+}
