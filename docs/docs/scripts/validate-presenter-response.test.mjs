@@ -67,3 +67,13 @@ test("boş konuşma metni reddedilir", () => {
   payload.speechSegments[1].text = "";
   assert.equal(accepts(payload), false);
 });
+
+test("yinelenen haber bağlantısı veya başlığı reddedilir", () => {
+  const duplicateLink = validPayload();
+  duplicateLink.news[1].link = duplicateLink.news[0].link;
+  assert.equal(accepts(duplicateLink), false);
+
+  const duplicateTitle = validPayload();
+  duplicateTitle.news[1].title = duplicateTitle.news[0].title;
+  assert.equal(accepts(duplicateTitle), false);
+});
