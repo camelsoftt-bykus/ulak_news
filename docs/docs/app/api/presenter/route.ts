@@ -351,8 +351,12 @@ ${newsText}
 
     // Haber metnini yalnızca açık ve doğrulanmış sıra numarasıyla kaynak kaydına bağla.
     // Eksik, yinelenen veya aralık dışı index durumunda yanlış haber-kaynak eşleşmesi yapma.
+    const storiesAreObjects = result.stories.every(
+      (story) => story !== null && typeof story === "object" && !Array.isArray(story)
+    );
     const storyIndexes = result.stories.map((story) => story?.index);
     const validStoryIndexes =
+      storiesAreObjects &&
       storyIndexes.every((index) =>
         Number.isInteger(index) && index >= 1 && index <= news.length
       ) &&
