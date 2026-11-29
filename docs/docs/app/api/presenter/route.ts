@@ -260,7 +260,6 @@ ${newsText}
 `;
 
     let response: Response | undefined;
-    let lastGeminiError = "";
 
     for (let attempt = 1; attempt <= 2; attempt++) {
       response = await fetch(
@@ -290,12 +289,7 @@ ${newsText}
 
       if (response.ok) break;
 
-      lastGeminiError = await response.text();
-
-      console.error(
-        `[ULAK Gemini] Deneme ${attempt}, HTTP ${response.status}:`,
-        lastGeminiError
-      );
+      console.error(`[ULAK Gemini] Deneme ${attempt}, HTTP ${response.status}; yanıt gövdesi loglanmadı.`);
 
       // Kota/rate-limit yanıtında tekrar deneme yapma; her istek kotayı tüketebilir.
       if (
