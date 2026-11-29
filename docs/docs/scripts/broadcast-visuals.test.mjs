@@ -29,5 +29,6 @@ test("missing broadcast visuals fall back to the studio without changing audio",
 test("video capture waits for broadcast-image loading to finish", () => {
   assert.match(renderer, /ULAK_BROADCAST_IMAGES_READY === true/);
   assert.match(renderer, /broadcast: window\.ULAK_BROADCAST_IMAGE_COUNT \|\| 0/);
-  assert.match(renderer, /imageStats\.loaded === 0 && imageStats\.broadcast === 0/);
+  assert.match(renderer, /imageStats\\.broadcast < daily\\.news\\.length/);
+  assert.match(renderer, /Eksik görsellerde ULAK stüdyo sunumu devam edecek/);
 });
