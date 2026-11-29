@@ -17,8 +17,8 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-async function probe(file, args = []) {
-  const { stdout } = await execFileAsync("ffprobe", [
+async function probe(file, args = [], ffprobePath = "ffprobe") {
+  const { stdout } = await execFileAsync(ffprobePath, [
     "-v", "error", ...args, "-of", "json", file
   ]);
   return JSON.parse(stdout);
@@ -67,7 +67,7 @@ export async function validatePublication(stagingDir, { ffprobePath = "ffprobe" 
     const data = await probe(file, [
       "-show_entries", "stream=codec_type,codec_name",
       "-show_entries", "format=duration"
-    ]);
+    ], ffprobePath);
     assert(data.streams?.some((s) => s.codec_type === "audio" && s.codec_name),
       `WAV ses akışı doğrulanamadı: ${filename}`);
     const duration = Number(data.format?.duration);
@@ -80,7 +80,7 @@ export async function validatePublication(stagingDir, { ffprobePath = "ffprobe" 
   const video = await probe(mp4Path, [
     "-show_entries", "stream=codec_type,codec_name,width,height,duration",
     "-show_entries", "format=duration"
-  ]);
+  ], ffprobePath);
   const videoStream = video.streams?.find((s) => s.codec_type === "video" && s.codec_name);
   const audioStream = video.streams?.find((s) => s.codec_type === "audio" && s.codec_name);
   assert(videoStream && audioStream, "MP4 hem ses hem görüntü akışı içermeli.");
