@@ -51,7 +51,7 @@ export async function verifySegments({ daily, dataDir, ffprobePath = "ffprobe" }
     const { stdout } = await execFileAsync(ffprobePath, [
       "-v", "error",
       "-show_entries", "stream=codec_type,codec_name",
-      "-show_entries", "format=duration",
+      "-show_entries", "format=format_name,duration",
       "-of", "json",
       audioPath
     ]);
@@ -60,8 +60,9 @@ export async function verifySegments({ daily, dataDir, ffprobePath = "ffprobe" }
       (stream) => stream.codec_type === "audio" && stream.codec_name
     );
     const duration = Number(probe.format?.duration);
-    if (!audioStream || !Number.isFinite(duration) || duration <= 0) {
-      throw new Error(`WAV codec/süre doğrulaması başarısız: ${filename}`);
+    const formatNames = String(probe.format?.format_name || "").split(",");
+    if (!audioStream || !formatNames.includes("wav") || !Number.isFinite(duration) || duration <= 0) {
+      throw new Error(`WAV biçim/codec/süre doğrulaması başarısız: ${filename}`);
     }
   }
 
