@@ -98,6 +98,7 @@ export function isSafeArticleUrl(value) {
 export async function fetchArticleText(initialUrl) {
   if (!isSafeArticleUrl(initialUrl)) return { text: "", paragraphs: [], url: "", reason: "invalid_url" };
   let currentUrl = initialUrl;
+  const timeout = AbortSignal.timeout(9000);
   try {
     for (let redirects = 0; redirects <= 5; redirects++) {
       if (!isSafeArticleUrl(currentUrl)) return { text: "", paragraphs: [], url: "", reason: "unsafe_redirect" };
@@ -107,7 +108,7 @@ export async function fetchArticleText(initialUrl) {
           "User-Agent": "Mozilla/5.0 (compatible; ULAK-News/1.0; +https://ulaknews-docs.vercel.app)",
           Accept: "text/html,application/xhtml+xml"
         },
-        signal: AbortSignal.timeout(12000),
+        signal: timeout,
         cache: "no-store"
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
