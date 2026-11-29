@@ -320,7 +320,6 @@ ${newsText}
           error: quotaExceeded ? "Gemini kullanım kotası aşıldı." : "Gemini hatası",
           code: quotaExceeded ? "QUOTA_EXCEEDED" : "GEMINI_UPSTREAM_ERROR",
           geminiStatus: response.status,
-          detail: lastGeminiError.slice(0, 1500)
         },
         { status: quotaExceeded ? 429 : 502 }
       );
@@ -338,7 +337,6 @@ ${newsText}
         {
           error: "Gemini boş yanıt döndürdü.",
           finishReason: data.candidates?.[0]?.finishReason || "Bilinmiyor",
-          promptFeedback: data.promptFeedback || null
         },
         { status: 502 }
       );
@@ -349,12 +347,11 @@ ${newsText}
     try {
       result = JSON.parse(generatedText);
     } catch {
-      console.error("Gemini JSON yanıtı okunamadı:", generatedText);
+      console.error("Gemini JSON yanıtı beklenen biçimde ayrıştırılamadı.");
 
       return Response.json(
         {
           error: "Gemini yanıtı beklenen biçimde oluşturulamadı.",
-          detail: generatedText.slice(0, 1000)
         },
         { status: 502 }
       );
@@ -377,19 +374,8 @@ ${newsText}
 
     // Haber metnini yalnızca açık ve doğrulanmış sıra numarasıyla kaynak kaydına bağla.
     // Eksik, yinelenen veya aralık dışı index durumunda yanlış haber-kaynak eşleşmesi yapma.
-    const storiesAreObjects = result.stories.every(
-      (story) => story !== null && typeof story === "object" && !Array.isArray(story)
-    );
     const storyIndexes = result.stories.map((story) => story?.index);
-    const validStoryIndexes =
-      storiesAreObjects &&
-      storyIndexes.every((index) =>
-        typeof index === "number" &&
-        Number.isInteger(index) &&
-        index >= 1 &&
-        index <= news.length
-      ) &&
-      new Set(storyIndexes).size === news.length;
+    const validStoryIndexes = validateStoryIndexes(result.stories, news.length);
 
     if (!validStoryIndexes) {
       return Response.json(
