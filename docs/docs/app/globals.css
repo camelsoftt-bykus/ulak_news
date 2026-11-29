@@ -2419,3 +2419,43 @@ a {
     background-position: center center !important;
   }
 }
+
+
+/* Ana sayfa alt bandi: masthead ile ayni fotograf ve hafif karartma */
+.site-footer {
+  margin-top: 36px;
+  border-top: 1px solid rgba(255, 245, 229, .42);
+  background-color: #17191c;
+  background-image:
+    linear-gradient(100deg, rgba(9, 12, 16, .28) 0%, rgba(12, 14, 18, .22) 48%, rgba(9, 12, 16, .30) 100%),
+    url("/1795979228691.jpg");
+  background-size: cover;
+  background-position: center 52%;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+.site-footer-inner {
+  display: flex;
+  min-height: 85px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 22px;
+  padding-bottom: 22px;
+  color: #f0e8dc;
+  font-size: 12px;
+  text-shadow: 0 2px 5px rgba(0, 0, 0, .9);
+}
+.site-footer-inner strong {
+  color: #fffaf2;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .88), 0 5px 12px rgba(0, 0, 0, .55);
+}
+@media (max-width: 600px) {
+  .site-footer-inner {
+    justify-content: center;
+    text-align: center;
+  }
+}
