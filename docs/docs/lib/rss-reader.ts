@@ -578,14 +578,8 @@ function scoreImage(
     };
   }
 
-  const strongMatches = matchedQueryWords.filter((word) => word.length >= 4);
-  if (strongMatches.length >= 1) {
-    return {
-      score: 8 + strongMatches.length,
-      reason: "Haber başlığı veya konusu kelimesi eşleşti"
-    };
-  }
-
+  // Tek bir genel kelime eşleşmesi yanlış fotoğraf seçimine yol açabilir.
+  // Güvenilir özel isim eşleşmesi yoksa en az iki konu kelimesi aranır.
   return {
     score: 0,
     reason: "Yetersiz konu eşleşmesi"
