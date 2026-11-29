@@ -75,7 +75,7 @@ if (file.endsWith("daily.mp4")) {
     for (const name of ["daily.mp4", ...Array.from({ length: 10 }, (_, i) => `seg-${String(i).padStart(2, "0")}.wav`)]) {
       fs.writeFileSync(path.join(dir, name), Buffer.alloc(128, 1));
     }
-    fs.writeFileSync(path.join(dir, "daily-poster.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    fs.writeFileSync(path.join(dir, "daily-poster.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0x00, 0xff, 0xd9]));
     const result = await validatePublication(dir, { ffprobePath: fakeFfprobe });
     assert.equal(result.newsCount, 8);
     assert.equal(result.segmentCount, 10);
