@@ -1,3 +1,4 @@
+import { fetchArticleText } from "./article-extractor.mjs";
 import Parser from "rss-parser";
 import { newsSources } from "./news-sources";
 
