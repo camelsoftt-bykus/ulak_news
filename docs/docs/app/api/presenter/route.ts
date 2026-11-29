@@ -439,7 +439,8 @@ ${newsText}
         const generatedBody = Array.isArray(story?.articleBody)
           ? story.articleBody.filter((paragraph): paragraph is string => typeof paragraph === "string" && paragraph.trim().length > 0).slice(0, 6)
           : [];
-        const validGeneratedBody = generatedBody.length >= 3 && generatedBody.join(" ").length >= 450;
+        const minimumBodyLength = Math.min(450, Math.max(180, Math.floor((articleText?.length || 0) * 0.35)));
+        const validGeneratedBody = generatedBody.length >= 3 && generatedBody.join(" ").length >= minimumBodyLength;
         const sourceArticleAvailable = Boolean(articleText);
         // Kaynak görseli birincil; her haber için ayrıca yedek, lisansı kontrol edilmiş
         // Wikimedia görseli ara. Kaynak görseli tarayıcıda açılamazsa bu yedek kullanılır.
