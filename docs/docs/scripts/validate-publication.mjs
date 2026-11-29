@@ -83,6 +83,8 @@ export async function validatePublication(stagingDir, { ffprobePath = "ffprobe" 
     "-show_entries", "stream=codec_type,codec_name,width,height,duration",
     "-show_entries", "format=duration"
   ], ffprobePath);
+  const videoFormats = String(video.format?.format_name || "").split(",");
+  assert(videoFormats.includes("mp4"), "Video MP4 kapsayıcısında değil.");
   const videoStream = video.streams?.find((s) => s.codec_type === "video" && s.codec_name);
   const audioStream = video.streams?.find((s) => s.codec_type === "audio" && s.codec_name);
   assert(videoStream && audioStream, "MP4 hem ses hem görüntü akışı içermeli.");
