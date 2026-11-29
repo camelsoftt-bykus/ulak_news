@@ -16,7 +16,6 @@ type Article = {
   sourceArticleAvailable?: boolean;
   articleBodyStatus?: string;
   sourceArticleUrl?: string;
-  articleBodyStatus?: string;
 };
 
 function slugify(value: string): string {
