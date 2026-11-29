@@ -131,9 +131,9 @@ export default function Home() {
         <div id="haber-akisi" className="news-feed-anchor"><NewsFeed selectedSection={activeSection} /></div>
       </section>
       <UlakMotion variant="farewell" />
-      <footer style={{ marginTop: 36, borderTop: "3px double #3b352e", background: "#f2ece1" }}>
-        <div className="container" style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", paddingTop: 22, paddingBottom: 22, color: "#71695f", fontSize: 12 }}>
-          <strong style={{ fontFamily: "Georgia, serif", fontSize: 20, color: "#29231d" }}>ULAK’TAN HABERLER</strong>
+      <footer className="site-footer">
+        <div className="site-footer-inner container">
+          <strong>ULAK’TAN HABERLER</strong>
           <span>Türkiye’den ve dünyadan, doğru haberin adresi.</span><span>© ULAK’TAN HABERLER</span>
         </div>
       </footer>
