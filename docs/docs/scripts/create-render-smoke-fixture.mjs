@@ -38,7 +38,7 @@ const audioSegments = Array.from(
 
 const daily = {
   generatedAt: new Date().toISOString(),
-  script: speechSegments.map((segment) => segment.text).join("\\n\\n"),
+  script: speechSegments.map((segment) => segment.text).join("\n\n"),
   news,
   speechSegments,
   audioSegments
