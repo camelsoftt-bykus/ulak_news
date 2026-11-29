@@ -47,17 +47,25 @@ jobs:
             "https://ulaknews-docs.vercel.app/api/presenter")
           if [ "$http_code" != "200" ]; then
             echo "::error::Haber servisi HTTP $http_code döndürdü."
-            cat /tmp/presenter.json
+            echo "::error::Presenter yanıtı güvenli biçimde loglanmadı; ayrıntı için Vercel function loglarını kontrol edin."
             exit 1
           fi
-          jq -e '
+          if ! jq -e '
+            type == "object" and
+            (has("error") | not) and
             (.script | type == "string" and length > 0) and
             (.news | type == "array" and length <= 10) and
-            (.speechSegments | type == "array" and length == (.news | length) + 2) and
-            .speechSegments[0].type == "intro" and
-            ([.speechSegments[1:-1][] | select(.type == "story")] | length == (.news | length)) and
-            .speechSegments[-1].type == "closing"
-          ' /tmp/presenter.json >/dev/null
+            all(.news[]; (.title | type == "string" and length > 0)) and
+            (.speechSegments | type == "array") and
+            ((.speechSegments | length) == ((.news | length) + 2)) and
+            (.speechSegments[0].type == "intro") and
+            all(.speechSegments[]; (.text | type == "string" and length > 0)) and
+            all(.speechSegments[1:-1][]; .type == "story") and
+            (.speechSegments[-1].type == "closing")
+          ' /tmp/presenter.json >/dev/null; then
+            echo "::error::Presenter yanıtı beklenen JSON şemasına uymuyor; haber, ses veya video üretimi başlatılmadı."
+            exit 1
+          fi
           rm -f docs/docs/public/data/seg-*.wav
           jq --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '. + {generatedAt: $generatedAt, audioSegments: [range(0;(.speechSegments|length)) | "seg-" + (tostring | if length == 1 then "0" + . else . end) + ".wav"]}' \
