@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 const MIN_ARTICLE_CHARS = 180;
 const MAX_ARTICLE_CHARS = 9000;
 
@@ -86,7 +88,7 @@ export function isSafeArticleUrl(value) {
   try {
     const url = new URL(value);
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (url.protocol !== "https:" || url.username || url.password) return false;
+    if (url.protocol !== "https:" || url.username || url.password || isIP(host)) return false;
     if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
     if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.|::1$|fc[0-9a-f]{2}:|fe80:)/i.test(host)) return false;
     const private172 = host.match(/^172\.(\d+)\./);
