@@ -32,7 +32,7 @@ export function promoteStagedPublication(stagingDir, targetDir) {
   fs.mkdirSync(backup, { recursive: false });
   const backedUp = [];
   const promoted = [];
-  const staleSegments = fs.readdirSync(target).filter((name) => /^seg-\\d+\\.wav$/.test(name) && !FILES.includes(name));
+  const staleSegments = fs.readdirSync(target).filter((name) => /^seg-\d+\.wav$/.test(name) && !FILES.includes(name));
 
   try {
     for (const name of FILES) {
