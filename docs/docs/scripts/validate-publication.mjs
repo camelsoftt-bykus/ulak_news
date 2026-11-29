@@ -94,7 +94,7 @@ export async function validatePublication(stagingDir, { ffprobePath = "ffprobe" 
   assert(fs.existsSync(mp4Path) && fs.statSync(mp4Path).size > 0, "MP4 eksik veya boş.");
   const video = await probe(mp4Path, [
     "-show_entries", "stream=codec_type,codec_name,width,height,duration",
-    "-show_entries", "format=duration"
+    " -show_entries", "format=format_name,duration"
   ], ffprobePath);
   const videoFormats = String(video.format?.format_name || "").split(",");
   assert(videoFormats.includes("mp4"), "Video MP4 kapsayıcısında değil.");
