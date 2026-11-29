@@ -13,6 +13,9 @@ type Article = {
   articleBody?: string[];
   whyImportant?: string;
   publishedAt?: string | null;
+  sourceArticleAvailable?: boolean;
+  sourceArticleUrl?: string;
+  articleBodyStatus?: string;
 };
 
 function slugify(value: string): string {
@@ -44,9 +47,7 @@ export default function ArticlePage() {
     return () => { active = false; };
   }, [params.slug]);
 
-  const paragraphs = article?.articleBody?.length
-    ? article.articleBody
-    : [article?.editorialSummary || article?.summary || "Bu haberin ayrıntıları henüz hazırlanmadı."];
+  const paragraphs = article?.articleBody?.length ? article.articleBody : [];
 
   return (
     <main style={{ minHeight: "100vh", background: "#f3eee5", color: "#28231e", padding: "28px 18px 60px" }}>
@@ -63,9 +64,21 @@ export default function ArticlePage() {
         </header>
         {article ? (
           <>
-            <div style={{ fontSize: 18, lineHeight: 1.85 }}>
-              {paragraphs.map((paragraph, index) => <p key={index} style={{ margin: "0 0 20px" }}>{paragraph}</p>)}
-            </div>
+            {paragraphs.length > 0 ? (
+              <div style={{ fontSize: 18, lineHeight: 1.85 }}>
+                {paragraphs.map((paragraph, index) => <p key={index} style={{ margin: "0 0 20px" }}>{paragraph}</p>)}
+              </div>
+            ) : (
+              <aside role="status" style={{ marginTop: 24, padding: 20, background: "#f1e8da", borderLeft: "4px solid #b97842", lineHeight: 1.7 }}>
+                <strong>{article.sourceArticleAvailable ? "Ayrıntılı özet henüz oluşturulamadı" : "Asıl haber metnine erişilemedi"}</strong>
+                <p style={{ margin: "8px 0 12px" }}>
+                  {article.sourceArticleAvailable
+                    ? "Kaynak sayfa okundu ancak güvenilir ve yeterli uzunlukta bir özet üretilemedi. Eksik ayrıntılar tahmin edilerek tamamlanmadı."
+                    : "Yayıncının tam haber metni alınamadı. Bu nedenle kısa RSS açıklaması haberin devamı gibi sunulmuyor."}
+                </p>
+                {article.sourceArticleUrl || article.link ? <a href={article.sourceArticleUrl || article.link} target="_blank" rel="noopener noreferrer" style={{ color: "#9a5c2c", fontWeight: 700 }}>Asıl haberi kaynak sitesinde oku ↗</a> : null}
+              </aside>
+            )}
             {article.whyImportant && <aside style={{ marginTop: 30, padding: 20, background: "#f1e8da", borderLeft: "4px solid #b97842", lineHeight: 1.7 }}><strong>Neden önemli?</strong><p style={{ margin: "8px 0 0" }}>{article.whyImportant}</p></aside>}
             <footer style={{ marginTop: 36, paddingTop: 18, borderTop: "1px solid #ded3c2", display: "flex", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
               <Link href="/" style={{ color: "#9a5c2c" }}>← Gazeteye dön</Link>

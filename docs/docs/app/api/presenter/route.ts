@@ -3,7 +3,6 @@ import {
   collectRssNews,
   findCommonsImage
 } from "@/lib/rss-reader";
-import { fetchArticleText } from "@/lib/article-extractor.mjs";
 import { validateStoryIndexes } from "@/lib/story-index.mjs";
 
 export const runtime = "nodejs";
@@ -193,26 +192,11 @@ export async function GET(request: Request) {
       );
     }
 
-    // Her seçilmiş haberin asıl yayıncı sayfasını oku. RSS özeti, tam haber metni yerine kullanılmaz.
-    const sourceNews = await Promise.all(news.map(async (item) => {
-      const article = await fetchArticleText(item.link);
-      return {
-        ...item,
-        articleText: article.text,
-        articleSourceUrl: article.url || item.link,
-        articleFetchReason: article.reason
-      };
-    }));
-
-    const newsText = sourceNews.map((item, index) => `
+    const newsText = news.map((item, index) => `
 HABER ${index + 1}
 Kaynak: ${item.sourceName}
 Başlık: ${item.title}
-RSS açıklaması (tek başına tam haber değildir): ${item.summary || "Kaynakta açıklama bulunmuyor."}
-Asıl yayıncı sayfası: ${item.articleSourceUrl}
-Tam haber metni durumu: ${item.articleText ? "OKUNDU" : "OKUNAMADI"}
-Tam haber metni:
-${item.articleText ? item.articleText.slice(0, 6500) : "ERİŞİLEMEDİ. RSS açıklamasından ayrıntı üretme; articleBody alanını boş bırak ve erişim sorununu açıkça belirt."}
+Mevcut açıklama: ${item.summary || "Kaynakta açıklama bulunmuyor."}
 Yayın tarihi: ${item.publishedAt || "Belirtilmemiş"}
 `).join("\n");
 
@@ -222,9 +206,7 @@ Sen ULAK adlı haber sunucusu ve baş haber editörüsün. Gazetenin adı ULAK�
 Aşağıdaki tam 8 haber kaydının tamamını içeren doğal bir Türkçe sunum hazırla. Haber sayısını azaltma, artırma veya haber uydurma.
 
 DOĞRULUK:
-- Her haber için önce “Tam haber metni” alanını esas al. Tam metin OKUNDU ise özeti ve ayrıntılı articleBody metnini bu içerikten oluştur; RSS açıklamasını yalnızca destekleyici bağlam olarak kullan.
-- Tam haber metni OKUNAMADI ise RSS açıklamasını tam haber gibi genişletme, olayın ayrıntılarını tahmin etme ve articleBody alanını boş dizi olarak döndür. summary alanında yalnızca erişilebilen bilgiyi kısa biçimde belirt ve erişilemeyen ayrıntıyı açıkça söyle.
-- Yalnızca kaynakta doğrulanabilen bilgileri kullan.
+- Yalnızca verilen haber bilgilerini kullan.
 - Olay, kişi, kurum, tarih veya sayı uydurma.
 - Haberleri tarafsız, anlaşılır ve insanın konuştuğu doğal Türkçeyle anlat.
 - ULAK bir muhabir gibi izleyiciye doğrudan seslensin; robotik, madde okur gibi veya aşırı resmî konuşmasın.
@@ -239,7 +221,7 @@ DOĞRULUK:
 HER HABER İÇİN:
 - narration: ULAK'ın seslendireceği 2-3 kısa, akıcı cümle. Bir televizyon haber sunucusu gibi doğal konuş.
 - summary: 2-3 kısa cümlelik haber özeti.
-- articleBody: Asıl kaynak metni okunmuşsa ULAK sitesinde haberin devamı olarak okunacak 4-6 anlamlı paragraf oluştur. Haberin olay akışını, önemli ayrıntılarını, açıklamaları, tarih/sayı/kişi bilgilerini ve sonucunu kaynakta bulunduğu ölçüde aktar. Her paragraf 2-4 cümle olsun; toplam metin yaklaşık 450-900 karakterden kısa olmasın (kaynak metin daha kısaysa yalnızca mevcut içeriği aktar). Kaynak metin okunamamışsa articleBody boş dizi olsun. Kaynakta olmayan hiçbir ayrıntıyı uydurma; metni kopyalamadan özgün ve tarafsız biçimde özetle.
+- articleBody: ULAK sitesinde haberin devamı olarak okunacak 4-6 kısa paragraf. Yalnızca verilen başlık ve mevcut açıklamadaki doğrulanabilir bilgileri kullan; kaynakta olmayan ayrıntı, alıntı, sayı, kişi veya olay ekleme. Bilgi sınırlıysa metni kısa tut, belirsizliği açıkça belirt. Başka sitelerden metin kopyalama; özgün ve tarafsız bir editoryal anlatım yaz.
 - whyImportant: Neden önemli olduğunu açıkla.
 - imageQuery: Haber konusunu somut biçimde anlatan İngilizce 2-5 kelime.
 - imageEntities: Yalnızca haberde gerçekten geçen özel isimler.
@@ -415,7 +397,7 @@ ${newsText}
       result.stories.map((story) => [story.index as number, story])
     );
 
-    const stories = sourceNews.map((item, index) => {
+    const stories = news.map((item, index) => {
       const story = storiesByIndex.get(index + 1);
 
       const narration =
@@ -435,12 +417,6 @@ ${newsText}
 
     const enrichedNews = await Promise.all(
       stories.map(async ({ item, story, imageQuery, imageEntities }) => {
-        const { articleText, articleSourceUrl, articleFetchReason, ...publicItem } = item;
-        const generatedBody = Array.isArray(story?.articleBody)
-          ? story.articleBody.filter((paragraph): paragraph is string => typeof paragraph === "string" && paragraph.trim().length > 0).slice(0, 6)
-          : [];
-        const validGeneratedBody = generatedBody.length >= 3 && generatedBody.join(" ").length >= 450;
-        const sourceArticleAvailable = Boolean(articleText);
         // Kaynak görseli birincil; her haber için ayrıca yedek, lisansı kontrol edilmiş
         // Wikimedia görseli ara. Kaynak görseli tarayıcıda açılamazsa bu yedek kullanılır.
         let commonsImage: Awaited<
@@ -467,13 +443,8 @@ ${newsText}
             : { imageSource: "none" };
 
         return {
-          ...publicItem,
+          ...item,
           ...primaryImage,
-          sourceArticleAvailable,
-          sourceArticleUrl: articleSourceUrl || item.link,
-          articleBodyStatus: sourceArticleAvailable
-            ? (validGeneratedBody ? "ready" : "summary_unavailable")
-            : (articleFetchReason || "source_unavailable"),
           fallbackImageUrl: primaryIsArticle ? commonsImage?.imageUrl || "" : "",
           fallbackImagePageUrl: primaryIsArticle ? commonsImage?.imagePageUrl || "" : "",
           fallbackImageTitle: primaryIsArticle ? commonsImage?.imageTitle || "" : "",
@@ -489,13 +460,14 @@ ${newsText}
           broadcastImageLicenseUrl: commonsImage?.imageLicenseUrl || "",
           broadcastImageArtist: commonsImage?.imageArtist || "",
           broadcastImageCredit: commonsImage?.imageCredit || "",
-          articleBody: sourceArticleAvailable && validGeneratedBody ? generatedBody : [],
+          articleBody:
+            Array.isArray(story?.articleBody)
+              ? story.articleBody.filter((paragraph): paragraph is string => typeof paragraph === "string" && paragraph.trim().length > 0).slice(0, 6)
+              : [],
           editorialSummary:
             typeof story?.summary === "string" && story.summary.trim()
               ? story.summary.trim()
-              : sourceArticleAvailable
-                ? "Kaynak metin okundu ancak ayrıntılı özet oluşturulamadı."
-                : "Asıl haber metnine erişilemedi; yalnızca kısa kaynak açıklaması mevcut.",
+              : item.summary || "Bu haber için özet bulunamadı.",
           whyImportant:
             typeof story?.whyImportant === "string" && story.whyImportant.trim()
               ? story.whyImportant.trim()
