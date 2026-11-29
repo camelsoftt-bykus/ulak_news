@@ -14,6 +14,7 @@ type Article = {
   whyImportant?: string;
   publishedAt?: string | null;
   sourceArticleAvailable?: boolean;
+  articleBodyStatus?: string;
   sourceArticleUrl?: string;
   articleBodyStatus?: string;
 };
@@ -70,11 +71,17 @@ export default function ArticlePage() {
               </div>
             ) : (
               <aside role="status" style={{ marginTop: 24, padding: 20, background: "#f1e8da", borderLeft: "4px solid #b97842", lineHeight: 1.7 }}>
-                <strong>{article.sourceArticleAvailable ? "Ayrıntılı özet henüz oluşturulamadı" : "Asıl haber metnine erişilemedi"}</strong>
+                <strong>{article.articleBodyStatus
+                  ? "Asıl haber metnine erişilemedi"
+                  : article.sourceArticleAvailable
+                    ? "Ayrıntılı özet henüz oluşturulamadı"
+                    : "Bu haber henüz tam metin işlemesinden geçirilmedi"}</strong>
                 <p style={{ margin: "8px 0 12px" }}>
                   {article.sourceArticleAvailable
                     ? "Kaynak sayfa okundu ancak güvenilir ve yeterli uzunlukta bir özet üretilemedi. Eksik ayrıntılar tahmin edilerek tamamlanmadı."
-                    : "Yayıncının tam haber metni alınamadı. Bu nedenle kısa RSS açıklaması haberin devamı gibi sunulmuyor."}
+                    : article.articleBodyStatus
+                      ? "Yayıncının sayfasından doğrulanabilir haber gövdesi alınamadı. Kısa RSS açıklaması tam haber gibi sunulmuyor."
+                      : "Bu kayıt, tam metin okuma özelliği eklenmeden önce hazırlanmış bir bültenden geliyor. Yeni bülten üretiminde kaynak sayfa yeniden okunacak."}
                 </p>
                 {article.sourceArticleUrl || article.link ? <a href={article.sourceArticleUrl || article.link} target="_blank" rel="noopener noreferrer" style={{ color: "#9a5c2c", fontWeight: 700 }}>Asıl haberi kaynak sitesinde oku ↗</a> : null}
               </aside>

@@ -1,4 +1,4 @@
-const MIN_ARTICLE_CHARS = 350;
+const MIN_ARTICLE_CHARS = 180;
 const MAX_ARTICLE_CHARS = 9000;
 
 function decodeEntities(value) {
@@ -37,7 +37,7 @@ function articleBodyFromJsonLd(html) {
         );
         if (isArticle && typeof item.articleBody === "string") {
           const paragraphs = item.articleBody.split(/\n{2,}|(?<=[.!?])\s{2,}/)
-            .map((v) => v.replace(/\s+/g, " ").trim()).filter((v) => v.length >= 45);
+            .map((v) => v.replace(/\s+/g, " ").trim()).filter((v) => v.length >= 35);
           if (paragraphs.join(" ").length >= MIN_ARTICLE_CHARS) return paragraphs;
         }
       }
@@ -53,7 +53,7 @@ export function extractArticleText(html) {
     const candidates = [];
     const selectors = [
       /<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)\s*>/gi,
-      /<(?:div|section)\b[^>]*(?:class|id)=["'][^"']*(?:article[-_ ]?(?:body|content|text)|story[-_ ]?body|entry[-_ ]?content|post[-_ ]?content|news[-_ ]?(?:body|detail|content)|detail[-_ ]?content|haber[-_ ]?(?:metni|icerik|detay))[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section)\s*>/gi
+      /<(?:div|section)\b[^>]*(?:class|id)=["'][^"']*(?:article[-_ ]?(?:body|content|text)|story[-_ ]?body|entry[-_ ]?content|post[-_ ]?content|news[-_ ]?(?:body|detail|content)|detail[-_ ]?content|haber[-_ ]?(?:metni|icerik|detay)|content[-_ ]?body|text[-_ ]?content|articleBody)[^"']*["'][^>]*>([\s\S]*?)<\/(?:div|section)\s*>/gi
     ];
     for (const selector of selectors) {
       for (const match of html.matchAll(selector)) {
@@ -106,7 +106,8 @@ export async function fetchArticleText(initialUrl) {
         redirect: "manual",
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; ULAK-News/1.0; +https://ulaknews-docs.vercel.app)",
-          Accept: "text/html,application/xhtml+xml"
+          Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.7,en;q=0.6"
         },
         signal: timeout,
         cache: "no-store"
@@ -119,7 +120,7 @@ export async function fetchArticleText(initialUrl) {
       }
       if (!response.ok) return { text: "", paragraphs: [], url: currentUrl, reason: "http_error" };
       const contentType = response.headers.get("content-type") || "";
-      if (!/text\/html|application\/xhtml\+xml/i.test(contentType)) return { text: "", paragraphs: [], url: currentUrl, reason: "not_html" };
+      if (contentType && !/text\/html|application\/xhtml\+xml/i.test(contentType)) return { text: "", paragraphs: [], url: currentUrl, reason: "not_html" };
       const length = Number(response.headers.get("content-length") || 0);
       if (length > 2000000) return { text: "", paragraphs: [], url: currentUrl, reason: "page_too_large" };
       const html = (await response.text()).slice(0, 2000000);
