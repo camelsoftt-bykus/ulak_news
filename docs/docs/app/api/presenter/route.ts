@@ -5,6 +5,7 @@ import {
 } from "@/lib/rss-reader";
 import { fetchArticleText } from "@/lib/article-extractor.mjs";
 import { validateStoryIndexes } from "@/lib/story-index.mjs";
+import { normalizeArticleUrl } from "@/lib/news-freshness.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,14 +28,7 @@ type GeneratedResult = {
 };
 
 function normalizeArticleLink(value: string): string {
-  try {
-    const url = new URL(value);
-    url.hash = "";
-    url.search = "";
-    return url.toString().replace(/\/$/, "").toLowerCase();
-  } catch {
-    return value.trim().replace(/\/$/, "").toLowerCase();
-  }
+  return normalizeArticleUrl(value);
 }
 
 function normalizeStoryTitle(value: string): string {
@@ -578,12 +572,11 @@ ${newsText}
     );
 
   } catch (error) {
-    console.error("ULAK sunucu hatası:", error);
+    console.error("ULAK sunucu hatası; ayrıntılar istemciye aktarılmadı:", error instanceof Error ? error.name : "UnknownError");
 
     return Response.json(
       {
-        error: "Sunum hazırlanırken bir hata oluştu.",
-        detail: error instanceof Error ? error.message : "Bilinmeyen hata"
+        error: "Sunum hazırlanırken bir hata oluştu."
       },
       { status: 500 }
     );
