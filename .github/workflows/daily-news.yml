@@ -93,12 +93,12 @@ jobs:
               exit 1
             fi
             if ! ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
-              -show_entries format=duration -of json "$temp_wav" > "/tmp/tts-probe-$index.json"; then
+              -show_entries format=format_name,duration -of json "$temp_wav" > "/tmp/tts-probe-$index.json"; then
               echo "::error::Ses bölümü $index geçerli bir medya dosyası değil."
               rm -f "$temp_wav"
               exit 1
             fi
-            if ! jq -e '(.streams | length) == 1 and (.streams[0].codec_name | type == "string" and length > 0) and ((.format.duration | tonumber) > 0)' \
+            if ! jq -e '(.streams | length) == 1 and (.streams[0].codec_name | type == "string" and length > 0) and ((.format.format_name | split(",") | index("wav")) != null) and ((.format.duration | tonumber) > 0)' \
               "/tmp/tts-probe-$index.json" >/dev/null; then
               echo "::error::Ses bölümü $index boş veya bozuk WAV çıktısı verdi."
               rm -f "$temp_wav"
