@@ -86,3 +86,16 @@ if (file.endsWith("daily.mp4")) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("yayın kapısı yinelenen haber bağlantılarını reddeder", async () => {
+  const dir = fixture(8, 10);
+  try {
+    const dailyPath = path.join(dir, "daily.json");
+    const daily = JSON.parse(fs.readFileSync(dailyPath, "utf8"));
+    daily.news[1].link = daily.news[0].link;
+    fs.writeFileSync(dailyPath, JSON.stringify(daily));
+    await assert.rejects(validatePublication(dir), /benzersiz/i);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
