@@ -81,18 +81,33 @@ jobs:
             index=$(printf "%02d" "$i")
             text=$(jq -r ".speechSegments[$i].text" public/data/daily.json)
             jq -n --arg text "$text" '{text: $text}' > "/tmp/tts-$index.json"
+            temp_wav="public/data/seg-$index.wav.tmp"
+            final_wav="public/data/seg-$index.wav"
+            rm -f "$temp_wav"
             http_code=$(curl --silent --show-error --connect-timeout 20 --max-time 130 \
-              --output "public/data/seg-$index.wav" --write-out "%{http_code}" \
+              --output "$temp_wav" --write-out "%{http_code}" \
               -H "Content-Type: application/json" \
               --data-binary "@/tmp/tts-$index.json" \
               "https://ulaknews-docs.vercel.app/api/tts")
             if [ "$http_code" != "200" ]; then
               echo "::error::Ses bölümü $index üretilemedi; HTTP $http_code."
-              cat "public/data/seg-$index.wav" || true
+              rm -f "$temp_wav"
               exit 1
             fi
-            test -s "public/data/seg-$index.wav"
-            echo "Ses bölümü $((i+1))/$segment_count hazır."
+            if ! ffprobe -v error -select_streams a:0 -show_entries stream=codec_name \
+              -show_entries format=duration -of json "$temp_wav" > "/tmp/tts-probe-$index.json"; then
+              echo "::error::Ses bölümü $index geçerli bir medya dosyası değil."
+              rm -f "$temp_wav"
+              exit 1
+            fi
+            if ! jq -e '(.streams | length) == 1 and (.streams[0].codec_name | type == "string" and length > 0) and ((.format.duration | tonumber) > 0)' \
+              "/tmp/tts-probe-$index.json" >/dev/null; then
+              echo "::error::Ses bölümü $index boş veya bozuk WAV çıktısı verdi."
+              rm -f "$temp_wav"
+              exit 1
+            fi
+            mv "$temp_wav" "$final_wav"
+            echo "Ses bölümü $((i+1))/$segment_count doğrulandı."
           done
 
       - name: ULAK video sunumunu oluştur
@@ -105,9 +120,15 @@ jobs:
           set -euo pipefail
           test -s public/data/daily.mp4
           test -s public/data/daily-poster.jpg
-          ffprobe -v error -show_entries format=duration -of csv=p=0 public/data/daily.mp4
+          ffprobe -v error -show_entries stream=codec_type,codec_name -show_entries format=duration -of json public/data/daily.mp4 > /tmp/daily-video-probe.json
+          jq -e '
+            ([.streams[] | select(.codec_type == "video" and (.codec_name | type == "string" and length > 0))] | length) >= 1 and
+            ([.streams[] | select(.codec_type == "audio" and (.codec_name | type == "string" and length > 0))] | length) >= 1 and
+            ((.format.duration | tonumber) > 0)
+          ' /tmp/daily-video-probe.json >/dev/null
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of json public/data/daily.mp4 | jq -e '.streams[0].width >= 640 and .streams[0].height >= 360' >/dev/null
           jq -e '.generatedAt and (.news | type == "array")' public/data/daily.json >/dev/null
-          echo "Yeni video ve kapak görseli hazır."
+          echo "Yeni video ses/görüntü akışlarıyla doğrulandı; kapak görseli hazır."
 
       - name: Yeni bülten ve videoyu tek işlemde yayımla
         shell: bash
