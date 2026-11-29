@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ulak-daily-news-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   daily-news:
@@ -37,41 +37,47 @@ jobs:
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
 
-      - name: Günün haber bültenini oluştur
+      - name: İzole staging alanını hazırla
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p docs/docs/public/data
+          staging_dir="$GITHUB_WORKSPACE/docs/docs/public/data/.staging-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          mkdir -p "$staging_dir"
+          echo "ULAK_STAGING_DIR=$staging_dir" >> "$GITHUB_ENV"
+          echo "Staging alanı hazır: $staging_dir"
+
+      - name: Haber verisini staging alanına al
+        shell: bash
+        run: |
+          set -euo pipefail
           http_code=$(curl --silent --show-error --connect-timeout 20 --max-time 180 \
             --output /tmp/presenter.json --write-out "%{http_code}" \
             "https://ulaknews-docs.vercel.app/api/presenter")
           if [ "$http_code" != "200" ]; then
             echo "::error::Haber servisi HTTP $http_code döndürdü."
-            echo "::error::Presenter yanıtı güvenli biçimde loglanmadı; ayrıntı için Vercel function loglarını kontrol edin."
+            echo "::error::Yanıt gövdesi güvenlik için loglanmadı."
             exit 1
           fi
           if ! jq -e -f docs/docs/scripts/validate-presenter-response.jq /tmp/presenter.json >/dev/null; then
-            echo "::error::Presenter yanıtı beklenen JSON şemasına uymuyor; haber, ses veya video üretimi başlatılmadı."
+            echo "::error::Presenter yanıtı beklenen JSON şemasına uymuyor."
             exit 1
           fi
-          rm -f docs/docs/public/data/seg-*.wav
           jq --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '. + {generatedAt: $generatedAt, audioSegments: [range(0;(.speechSegments|length)) | "seg-" + (tostring | if length == 1 then "0" + . else . end) + ".wav"]}' \
-            /tmp/presenter.json > docs/docs/public/data/daily.json
+            /tmp/presenter.json > "$ULAK_STAGING_DIR/daily.json"
 
-      - name: Konuşma bölümlerini seslendir
+      - name: Konuşma bölümlerini staging alanında seslendir
         working-directory: docs/docs
         shell: bash
         run: |
           set -euo pipefail
-          segment_count=$(jq -r '.speechSegments | length' public/data/daily.json)
+          segment_count=$(jq -r '.speechSegments | length' "$ULAK_STAGING_DIR/daily.json")
           for i in $(seq 0 $((segment_count - 1))); do
             index=$(printf "%02d" "$i")
-            text=$(jq -r ".speechSegments[$i].text" public/data/daily.json)
+            text=$(jq -r ".speechSegments[$i].text" "$ULAK_STAGING_DIR/daily.json")
             jq -n --arg text "$text" '{text: $text}' > "/tmp/tts-$index.json"
-            temp_wav="public/data/seg-$index.wav.tmp"
-            final_wav="public/data/seg-$index.wav"
-            rm -f "$temp_wav"
+            temp_wav="$ULAK_STAGING_DIR/seg-$index.wav.tmp"
+            final_wav="$ULAK_STAGING_DIR/seg-$index.wav"
             http_code=$(curl --silent --show-error --connect-timeout 20 --max-time 130 \
               --output "$temp_wav" --write-out "%{http_code}" \
               -H "Content-Type: application/json" \
@@ -95,36 +101,43 @@ jobs:
               exit 1
             fi
             mv "$temp_wav" "$final_wav"
-            echo "Ses bölümü $((i+1))/$segment_count doğrulandı."
+            echo "Ses bölümü $((i+1))/$segment_count staging alanında doğrulandı."
           done
 
-      - name: ULAK video sunumunu oluştur
+      - name: Staging verisinden video oluştur
         working-directory: docs/docs
+        env:
+          ULAK_DATA_DIR: ${{ env.ULAK_STAGING_DIR }}
         run: node scripts/render-video.mjs
 
-      - name: Yeni video ve ses dosyalarını doğrula
+      - name: Yayın kapısını çalıştır
         working-directory: docs/docs
-        run: |
-          set -euo pipefail
-          test -s public/data/daily.mp4
-          test -s public/data/daily-poster.jpg
-          ffprobe -v error -show_entries stream=codec_type,codec_name -show_entries format=duration -of json public/data/daily.mp4 > /tmp/daily-video-probe.json
-          jq -e '
-            ([.streams[] | select(.codec_type == "video" and (.codec_name | type == "string" and length > 0))] | length) >= 1 and
-            ([.streams[] | select(.codec_type == "audio" and (.codec_name | type == "string" and length > 0))] | length) >= 1 and
-            ((.format.duration | tonumber) > 0)
-          ' /tmp/daily-video-probe.json >/dev/null
-          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of json public/data/daily.mp4 | jq -e '.streams[0].width >= 640 and .streams[0].height >= 360' >/dev/null
-          jq -e '.generatedAt and (.news | type == "array")' public/data/daily.json >/dev/null
-          echo "Yeni video ses/görüntü akışlarıyla doğrulandı; kapak görseli hazır."
+        run: node scripts/validate-publication.mjs "$ULAK_STAGING_DIR"
 
-      - name: Yeni bülten ve videoyu tek işlemde yayımla
+      - name: Doğrulanmış çıktıları yayın klasörüne yerleştir
+        working-directory: docs/docs
+        run: node scripts/publish-staged.mjs "$ULAK_STAGING_DIR" public/data
+
+      - name: Tek commit ile yayıma hazır dosyaları kaydet
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "ULAK News Bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/docs/public/data/daily.json docs/docs/public/data/daily.mp4 docs/docs/public/data/daily-poster.jpg docs/docs/public/data/seg-*.wav
+          git add \
+            docs/docs/public/data/daily.json \
+            docs/docs/public/data/daily.mp4 \
+            docs/docs/public/data/daily-poster.jpg \
+            docs/docs/public/data/seg-00.wav \
+            docs/docs/public/data/seg-01.wav \
+            docs/docs/public/data/seg-02.wav \
+            docs/docs/public/data/seg-03.wav \
+            docs/docs/public/data/seg-04.wav \
+            docs/docs/public/data/seg-05.wav \
+            docs/docs/public/data/seg-06.wav \
+            docs/docs/public/data/seg-07.wav \
+            docs/docs/public/data/seg-08.wav \
+            docs/docs/public/data/seg-09.wav
           git commit -m "Günlük ULAK video haber bültenini yayımla"
           git pull --rebase origin "${GITHUB_REF_NAME}"
           git push
