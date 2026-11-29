@@ -107,9 +107,18 @@ function isRoutineAnnouncement(title: string): boolean {
 }
 
 function isValidNews(item: CollectedNews): boolean {
+  let articleUrl: URL;
+
+  try {
+    articleUrl = new URL(item.link);
+  } catch {
+    return false;
+  }
+
   return (
-    item.title.length > 10 &&
-    item.link.startsWith("https://") &&
+    item.title.trim().length > 10 &&
+    articleUrl.protocol === "https:" &&
+    Boolean(articleUrl.hostname) &&
     !item.title.toLowerCase().includes("untitled") &&
     !isRoutineAnnouncement(item.title)
   );
@@ -379,8 +388,10 @@ async function collectRssSource(
 
   return feed.items.slice(0, 20).map((rawItem) => {
     const item = rawItem as unknown as RssRecord;
-    const link = getRssString(item, "link") || source.url;
-    const imageUrl = getRssImage(item, link);
+    // Bağlantısı olmayan RSS kaydını kaynak ana sayfasına yönlendirme:
+    // aksi hâlde farklı haberler aynı ana sayfa bağlantısıyla sahte kayıt oluşturabilir.
+    const link = getRssString(item, "link").trim();
+    const imageUrl = link ? getRssImage(item, link) : "";
     const title = getRssString(item, "title");
     const summary =
       getRssString(item, "contentSnippet") ||
