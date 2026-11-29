@@ -36,7 +36,7 @@ test("sıfır haberli yanıt reddedilir", () => {
 
 test("yedi veya dokuz haberli yanıt reddedilir", () => {
   assert.equal(accepts(validPayload(Array.from({ length: 7 }, (_, i) => ({ title: `Haber ${i + 1}`, link: `https://example.com/haber-${i + 1}` })))), false);
-  assert.equal(accepts(validPayload(Array.from({ length: 9 }, (_, i) => ({ title: `Haber ${i + 1}` })))), false);
+  assert.equal(accepts(validPayload(Array.from({ length: 9 }, (_, i) => ({ title: `Haber ${i + 1}`, link: `https://example.com/haber-${i + 1}` })))), false);
 });
 
 test("haber ve ses bölümü sayısı uyuşmazsa reddedilir", () => {
