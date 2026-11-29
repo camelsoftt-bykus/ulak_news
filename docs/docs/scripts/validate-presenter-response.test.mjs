@@ -14,7 +14,7 @@ function accepts(payload) {
   return result.status === 0;
 }
 
-function validPayload(news = [{ title: "Birinci haber başlığı" }, { title: "İkinci haber başlığı" }]) {
+function validPayload(news = Array.from({ length: 8 }, (_, index) => ({ title: `Haber ${index + 1} başlığı` }))) {
   return {
     script: "Giriş. Haberler. Kapanış.",
     news,
@@ -26,12 +26,17 @@ function validPayload(news = [{ title: "Birinci haber başlığı" }, { title: "
   };
 }
 
-test("iki haberli geçerli sunucu yanıtı kabul edilir", () => {
+test("sekiz haberli geçerli sunucu yanıtı kabul edilir", () => {
   assert.equal(accepts(validPayload()), true);
 });
 
-test("sıfır haberli geçerli sunucu yanıtı kabul edilir", () => {
-  assert.equal(accepts(validPayload([])), true);
+test("sıfır haberli yanıt reddedilir", () => {
+  assert.equal(accepts(validPayload([])), false);
+});
+
+test("yedi veya dokuz haberli yanıt reddedilir", () => {
+  assert.equal(accepts(validPayload(Array.from({ length: 7 }, (_, i) => ({ title: `Haber ${i + 1}` })))), false);
+  assert.equal(accepts(validPayload(Array.from({ length: 9 }, (_, i) => ({ title: `Haber ${i + 1}` })))), false);
 });
 
 test("haber ve ses bölümü sayısı uyuşmazsa reddedilir", () => {
