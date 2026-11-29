@@ -1,0 +1,36 @@
+name: ULAK Publication Safety Tests
+
+on:
+  push:
+    branches:
+      - fix/ulak-safe-publish-gate-2026-11-29
+  pull_request:
+    branches:
+      - fix/ulak-safe-publish-gate-2026-11-29
+
+permissions:
+  contents: read
+
+jobs:
+  publication-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Betik sözdizimini doğrula
+        working-directory: docs/docs
+        run: |
+          node --check scripts/validate-publication.mjs
+          node --check scripts/publish-staged.mjs
+          node --check scripts/verify-segments.mjs
+          node --check scripts/render-video.mjs
+
+      - name: Yayın kapısı ve yerleştirme testleri
+        working-directory: docs/docs
+        run: node --test scripts/validate-publication.test.mjs scripts/publish-staged.test.mjs
