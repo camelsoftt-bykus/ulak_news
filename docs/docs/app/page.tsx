@@ -102,7 +102,7 @@ export default function Home() {
               {publishedAt ? `Son bülten: ${publishedAt} · ${bulletin?.news?.length ?? 0} haber` : "Yeni video bülteni hazırlandığında burada yayımlanacak."}
             </p>
           </div>
-          {isVideoFresh ? (
+          {bulletin?.generatedAt ? (
             <div style={{ padding: 16 }}>
               <video
                 key={version}
@@ -117,9 +117,11 @@ export default function Home() {
                 Tarayıcınız video oynatmayı desteklemiyor.
               </video>
               <p style={{ margin: "12px 2px 0", color: "#c8bdae", fontSize: 13 }}>
-                {bulletin?.news?.length === 0
-                  ? "Bu yayında doğrulanabilir önemli haber bulunamadı; ULAK kısa bir bilgilendirme ve kapanış sunuyor."
-                  : "ULAK, seçilen haberleri stüdyo sunumu ve haber görselleriyle aktarıyor."}
+                {!isVideoFresh
+                  ? "Bu, son yayımlanan video bültenidir. Yeni bülten yayımlanana kadar izlenebilir."
+                  : bulletin?.news?.length === 0
+                    ? "Bu yayında doğrulanabilir önemli haber bulunamadı; ULAK kısa bir bilgilendirme ve kapanış sunuyor."
+                    : "ULAK, seçilen haberleri stüdyo sunumu ve haber görselleriyle aktarıyor."}
               </p>
             </div>
           ) : (
