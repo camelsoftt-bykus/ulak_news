@@ -105,7 +105,7 @@ export async function validatePublication(stagingDir, { ffprobePath = "ffprobe" 
     "MP4 çözünürlüğü en az 640x360 olmalı.");
   const videoSeconds = Number(video.format?.duration);
   assert(Number.isFinite(videoSeconds) && videoSeconds > 0, "MP4 süresi geçersiz.");
-  assert(Math.abs(videoSeconds - totalAudioSeconds) <= 2.5,
+  assert(Math.abs(videoSeconds - totalAudioSeconds) <= 1,
     `Video/ses süreleri uyuşmuyor (video ${videoSeconds.toFixed(2)} sn, WAV toplamı ${totalAudioSeconds.toFixed(2)} sn).`);
 
   const posterPath = path.join(dir, "daily-poster.jpg");
