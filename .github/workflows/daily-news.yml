@@ -50,6 +50,13 @@ jobs:
             cat /tmp/presenter.json
             exit 1
           fi
+          top_level_type=$(jq -r 'type' /tmp/presenter.json)
+          if [ "$top_level_type" != "object" ]; then
+            echo "::error::Presenter yanıtının üst seviyesi object olmalı; gelen tür: $top_level_type."
+            exit 1
+          fi
+          top_level_keys=$(jq -r 'keys | join(", ")' /tmp/presenter.json)
+          echo "Presenter yanıt alanları: $top_level_keys"
           jq -e '
             (.script | type == "string" and length > 0) and
             (.news | type == "array" and length <= 10) and
