@@ -34,7 +34,8 @@ jobs:
       - name: FFmpeg kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg jq
+          jq --version
 
       - name: Bağımlılıkları kur
         working-directory: docs/docs
