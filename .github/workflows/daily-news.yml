@@ -56,6 +56,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          stage="$ULAK_STAGING_DIR"
           http_code=$(curl --silent --show-error --connect-timeout 20 --max-time 180 \
             --output /tmp/presenter.json --write-out "%{http_code}" \
             "https://ulaknews-docs.vercel.app/api/presenter")
