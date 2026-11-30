@@ -70,6 +70,7 @@ test("workflow: staging → kapı → yerleştirme → yayın sırası; eski dos
   assert.doesNotMatch(workflow, /rm -f docs\/docs\/public\/data\/seg-/);
   assert.doesNotMatch(workflow, /cat \/tmp\/presenter\.json/);
   assert.match(workflow, /ULAK_STAGE_DIR=/);
+  assert.match(workflow, /stage="\\$ULAK_STAGING_DIR"\\s+http_code=/);
   const gate = workflow.indexOf("node scripts/publish-gate.mjs");
   const place = workflow.indexOf("node scripts/publish-stage.mjs");
   const add = workflow.indexOf("git add -A --");
