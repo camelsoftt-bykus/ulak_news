@@ -10,6 +10,9 @@ const read = (relative) => fs.readFileSync(new URL(relative, import.meta.url), "
 const render = read("./render-video.mjs");
 const presenter = read("../app/api/presenter/route.ts");
 const tts = read("../app/api/tts/route.ts");
+const internalPresenter = read("../app/api/internal/presenter/route.ts");
+const internalTts = read("../app/api/internal/tts/route.ts");
+const internalAuth = read("../lib/internal-api-auth.mjs");
 const reader = read("../lib/rss-reader.ts");
 const workflow = read("../../../.github/workflows/daily-news.yml");
 
@@ -52,6 +55,18 @@ test("tts: ham Gemini yanıtı ve sağlayıcı mesajı günlüğe/yanıta yazıl
   assert.doesNotMatch(tts, /JSON\.stringify\(result\)\.slice/);
   assert.doesNotMatch(tts, /message:\s*error\.providerMessage/);
   assert.doesNotMatch(tts, /error instanceof Error \? error\.message/);
+});
+
+test("internal Gemini/TTS endpoints: token zorunlu; public browser endpoints remain separate", () => {
+  assert.match(internalPresenter, /authorizeInternalRequest\(request\)/);
+  assert.match(internalTts, /authorizeInternalRequest\(request\)/);
+  assert.match(internalAuth, /timingSafeEqual/);
+  assert.match(internalAuth, /x-ulak-internal-token/);
+  assert.match(workflow, /secrets\.ULAK_INTERNAL_API_TOKEN/);
+  assert.match(workflow, /\/api\/internal\/presenter/);
+  assert.match(workflow, /\/api\/internal\/tts/);
+  assert.match(workflow, /x-ulak-internal-token/);
+  assert.doesNotMatch(workflow, /https:\/\/ulaknews-docs\.vercel\.app\/api\/(presenter|tts)/);
 });
 
 test("rss-reader: tarihsiz haber elenir; lisans varsayımı yok; yalnızca güçlü görsel eşleşmesi kabul", () => {
