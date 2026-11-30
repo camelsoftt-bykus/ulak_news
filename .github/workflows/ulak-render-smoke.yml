@@ -43,7 +43,7 @@ jobs:
       - name: Tarayıcıda sentetik video kaydı oluştur
         working-directory: docs/docs
         env:
-          ULAK_DATA_DIR: ${{ runner.temp }}/ulak-render-smoke
+          ULAK_STAGE_DIR: ${{ runner.temp }}/ulak-render-smoke
         run: node scripts/render-video.mjs
 
       - name: MP4, ses/görüntü akışı ve süreleri doğrula
