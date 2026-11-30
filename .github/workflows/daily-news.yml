@@ -70,20 +70,21 @@ jobs:
           fi
           jq --arg generatedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '. + {generatedAt: $generatedAt, audioSegments: [range(0;(.speechSegments|length)) | "seg-" + (tostring | if length == 1 then "0" + . else . end) + ".wav"]}' \
-            /tmp/presenter.json > "$ULAK_STAGING_DIR/daily.json"
+            /tmp/presenter.json > "$stage/daily.json"
 
       - name: Konuşma bölümlerini staging alanında seslendir
         working-directory: docs/docs
         shell: bash
         run: |
           set -euo pipefail
-          segment_count=$(jq -r '.speechSegments | length' "$ULAK_STAGING_DIR/daily.json")
+          stage="$ULAK_STAGING_DIR"
+          segment_count=$(jq -r '.speechSegments | length' "$stage/daily.json")
           for i in $(seq 0 $((segment_count - 1))); do
             index=$(printf "%02d" "$i")
             text=$(jq -r ".speechSegments[$i].text" "$ULAK_STAGING_DIR/daily.json")
             jq -n --arg text "$text" '{text: $text}' > "/tmp/tts-$index.json"
-            temp_wav="$ULAK_STAGING_DIR/seg-$index.wav.tmp"
-            final_wav="$ULAK_STAGING_DIR/seg-$index.wav"
+            temp_wav="$stage/seg-$index.wav.tmp"
+            final_wav="$stage/seg-$index.wav"
             http_code=$(curl --silent --show-error --connect-timeout 20 --max-time 130 \
               --output "$temp_wav" --write-out "%{http_code}" \
               -H "Content-Type: application/json" \
