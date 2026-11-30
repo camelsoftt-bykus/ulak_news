@@ -69,3 +69,18 @@ test("boş konuşma metni reddedilir", () => {
   payload.speechSegments[1].text = "";
   assert.equal(accepts(payload), false);
 });
+
+
+test("yalnızca boşluk içeren script, haber başlığı ve konuşma metni reddedilir", () => {
+  const blankScript = validPayload();
+  blankScript.script = " \\t\\n";
+  assert.equal(accepts(blankScript), false, "boşluklardan oluşan script reddedilmeli");
+
+  const blankTitle = validPayload();
+  blankTitle.news[0].title = " \\t\\n";
+  assert.equal(accepts(blankTitle), false, "boşluklardan oluşan başlık reddedilmeli");
+
+  const blankText = validPayload();
+  blankText.speechSegments[1].text = " \\t\\n";
+  assert.equal(accepts(blankText), false, "boşluklardan oluşan konuşma metni reddedilmeli");
+});
