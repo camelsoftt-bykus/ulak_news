@@ -4,13 +4,13 @@ import { promisify } from "node:util";
 import { execFile } from "node:child_process";
 import { chromium } from "playwright";
 import { verifySegments } from "./verify-segments.mjs";
+import { assertBulletinContract } from "../lib/bulletin-contract.mjs";
 
 const execFileAsync = promisify(execFile);
 
 const ROOT = process.cwd();
-const DATA_DIR = process.env.ULAK_DATA_DIR
-  ? path.resolve(process.env.ULAK_DATA_DIR)
-  : path.join(ROOT, "public", "data");
+// Workflow yeni çıktıları geçici staging dizininde üretir; yayın dizinine yalnızca doğrulama sonrası yazılır.
+const DATA_DIR = process.env.ULAK_STAGE_DIR || path.join(ROOT, "public", "data");
 
 const DAILY_JSON = path.join(DATA_DIR, "daily.json");
 const DAILY_WAV = path.join(DATA_DIR, "daily.wav");
@@ -36,8 +36,15 @@ async function main() {
     throw new Error("Günlük haber verisi eksik veya hatalı.");
   }
 
+  // Proje sözleşmesi: tam 8 haber / 10 speechSegments. Sözleşmeye uymayan bülten için video üretilmez.
+  assertBulletinContract(daily);
+
   const hasSegments =
     Array.isArray(daily.speechSegments) && daily.speechSegments.length > 0;
+
+  if (!hasSegments) {
+    throw new Error("speechSegments yok; tek parça daily.wav yedeği kullanılmaz, video üretilmedi.");
+  }
 
   if (hasSegments) {
     await verifySegments({ daily, dataDir: DATA_DIR });
@@ -45,12 +52,6 @@ async function main() {
   }
 
   if (hasSegments) {
-    if (daily.news.length > 10 || daily.speechSegments.length !== daily.news.length + 2) {
-      throw new Error(
-        `Bülten yapısı geçersiz: ${daily.news.length} haber / ${daily.speechSegments.length} ses bölümü. 0-10 haber ve haber sayısı + 2 bölüm gerekli.`
-      );
-    }
-
     const expectedSegments = Array.from(
       { length: daily.speechSegments.length },
       (_, index) => `seg-${String(index).padStart(2, "0")}.wav`

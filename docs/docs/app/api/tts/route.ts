@@ -31,7 +31,7 @@ function failureResponse(error: unknown, fallback: string) {
           status: error.providerStatus ?? "UPSTREAM_HTTP_ERROR",
           code: quotaExceeded ? "QUOTA_EXCEEDED" : (error.providerCode ?? "NO_PROVIDER_CODE"),
           httpStatus: error.httpStatus,
-          message: error.providerMessage ?? fallback,
+          message: fallback,
         },
       },
       { status: quotaExceeded ? 429 : 502 }
@@ -39,7 +39,7 @@ function failureResponse(error: unknown, fallback: string) {
   }
 
   return Response.json(
-    { error: error instanceof Error ? error.message : fallback },
+    { error: fallback },
     { status: 500 }
   );
 }
@@ -125,7 +125,8 @@ async function synthesize(text: string): Promise<Buffer> {
       .at(-1)?.data;
 
   if (!audioData) {
-    console.error("[ULAK Gemini TTS] Ses verisi bulunamadı:", JSON.stringify(result).slice(0, 1500));
+    // Yanıt içeriği (base64 ses dahil) günlüğe yazılmaz; yalnızca üst düzey alan adları.
+    console.error("[ULAK Gemini TTS] Ses verisi bulunamadı.", JSON.stringify({ topLevelKeys: Object.keys(result ?? {}).slice(0, 10) }));
     throw new Error("Gemini ses verisi döndürmedi.");
   }
 

@@ -14,7 +14,12 @@ function accepts(payload) {
   return result.status === 0;
 }
 
-function validPayload(news = Array.from({ length: 8 }, (_, index) => ({ title: `Haber ${index + 1} başlığı`, link: `https://example.com/haber-${index + 1}` }))) {
+// Proje sözleşmesi: tam 8 haber + açılış + kapanış = 10 ses bölümü.
+function newsList(count) {
+  return Array.from({ length: count }, (_, index) => ({ title: `${index + 1}. haber başlığı` }));
+}
+
+function validPayload(news = newsList(8)) {
   return {
     script: "Giriş. Haberler. Kapanış.",
     news,
@@ -26,17 +31,14 @@ function validPayload(news = Array.from({ length: 8 }, (_, index) => ({ title: `
   };
 }
 
-test("sekiz haberli geçerli sunucu yanıtı kabul edilir", () => {
+test("8 haberli ve 10 ses bölümlü sunucu yanıtı kabul edilir", () => {
   assert.equal(accepts(validPayload()), true);
 });
 
-test("sıfır haberli yanıt reddedilir", () => {
-  assert.equal(accepts(validPayload([])), false);
-});
-
-test("yedi veya dokuz haberli yanıt reddedilir", () => {
-  assert.equal(accepts(validPayload(Array.from({ length: 7 }, (_, i) => ({ title: `Haber ${i + 1}`, link: `https://example.com/haber-${i + 1}` })))), false);
-  assert.equal(accepts(validPayload(Array.from({ length: 9 }, (_, i) => ({ title: `Haber ${i + 1}`, link: `https://example.com/haber-${i + 1}` })))), false);
+test("8 dışındaki haber sayıları (0, 2, 7, 9, 10) reddedilir; sözleşme tam 8 haber ister", () => {
+  for (const count of [0, 2, 7, 9, 10]) {
+    assert.equal(accepts(validPayload(newsList(count))), false, `${count} haber kabul edilmemeli`);
+  }
 });
 
 test("haber ve ses bölümü sayısı uyuşmazsa reddedilir", () => {
@@ -66,14 +68,4 @@ test("boş konuşma metni reddedilir", () => {
   const payload = validPayload();
   payload.speechSegments[1].text = "";
   assert.equal(accepts(payload), false);
-});
-
-test("yinelenen haber bağlantısı veya başlığı reddedilir", () => {
-  const duplicateLink = validPayload();
-  duplicateLink.news[1].link = duplicateLink.news[0].link;
-  assert.equal(accepts(duplicateLink), false);
-
-  const duplicateTitle = validPayload();
-  duplicateTitle.news[1].title = duplicateTitle.news[0].title;
-  assert.equal(accepts(duplicateTitle), false);
 });

@@ -1,6 +1,15 @@
 import Parser from "rss-parser";
 import { newsSources } from "./news-sources";
-import { isFreshNewsDate, normalizeArticleUrl } from "./news-freshness.mjs";
+import {
+  containsPhrase,
+  getWords,
+  isConfidentImageMatch,
+  isPlausibleImageUrl,
+  normalizeText,
+  scoreImage,
+  verifyCommonsLicense
+} from "./image-match.mjs";
+import { extractPublishedAtFromHtml, isFreshNews } from "./news-date.mjs";
 
 const parser = new Parser({
   customFields: {
@@ -51,6 +60,7 @@ type CommonsImage = {
   imageLicenseUrl: string;
   imageArtist: string;
   imageCredit: string;
+  matchScore: number;
 };
 
 type CommonsPage = {
@@ -186,6 +196,7 @@ function normalizeImageUrl(raw: string, baseUrl: string): string {
     if (!["https:", "http:"].includes(url.protocol)) return "";
     if (url.hostname === "localhost") return "";
     if (!url.hostname.includes(".")) return "";
+    if (!isPlausibleImageUrl(url.toString())) return "";
 
     return url.toString();
   } catch {
@@ -290,6 +301,7 @@ async function collectPageNews(
         getMetaContent(articleHtml, "date") ||
         timeDate ||
         jsonLdDates[0] ||
+        extractPublishedAtFromHtml(articleHtml) ||
         null;
 
       const imageUrl = getArticleImage(articleHtml, link);
@@ -418,61 +430,11 @@ async function collectRssSource(
 
 // WIKIMEDIA COMMONS GÖRSEL ARAMA
 
-function normalizeText(value: string): string {
-  return value
-    .toLocaleLowerCase("tr-TR")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/ı/g, "i")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function getWords(value: string): string[] {
-  const stopWords = new Set([
-    "the", "and", "for", "with", "from", "that",
-    "this", "into", "about", "over", "under",
-    "news", "article", "photo", "image",
-    "ve", "ile", "icin", "olan", "olarak", "bir",
-    "bu", "da", "de", "son", "yeni", "daha",
-    "hakkinda", "aciklama", "haber", "haberleri",
-    "gundem", "ankara", "turkiye"
-  ]);
-
-  return normalizeText(value)
-    .split(" ")
-    .filter((word) => word.length >= 3 && !stopWords.has(word));
-}
-
 function getMetadata(
   metadata: Record<string, { value?: string }> | undefined,
   key: string
 ): string {
   return cleanText(metadata?.[key]?.value || "");
-}
-
-function isAllowedLicense(name: string, copyrighted: string): boolean {
-  const license = name.toLowerCase();
-
-  if (copyrighted.toLowerCase() === "false") return true;
-
-  return (
-    /cc0|public domain|public domain mark/.test(license) ||
-    /cc by 4\.0/.test(license) ||
-    /cc by 3\.0/.test(license) ||
-    /cc by 2\.0/.test(license) ||
-    /cc by 1\.0/.test(license)
-  );
-}
-
-function containsPhrase(haystack: string, phrase: string): boolean {
-  const normalizedHaystack = ` ${normalizeText(haystack)} `;
-  const normalizedPhrase = normalizeText(phrase);
-
-  if (!normalizedPhrase || normalizedPhrase.length < 3) return false;
-
-  return normalizedHaystack.includes(` ${normalizedPhrase} `);
 }
 
 function getVerifiedEntities(
@@ -543,47 +505,6 @@ function buildSearchQueries(
   }
 
   return queries;
-}
-
-function scoreImage(
-  page: CommonsPage,
-  description: string,
-  imageQueryWords: string[],
-  verifiedEntities: string[]
-): { score: number; reason: string } {
-  const searchableText = `${page.title} ${description}`;
-  const searchableWords = new Set(getWords(searchableText));
-
-  const matchedEntities = verifiedEntities.filter((entity) =>
-    containsPhrase(searchableText, entity)
-  );
-
-  const uniqueQueryWords = [...new Set(imageQueryWords)];
-
-  const matchedQueryWords = uniqueQueryWords.filter((word) =>
-    searchableWords.has(word)
-  );
-
-  if (matchedEntities.length > 0) {
-    return {
-      score: 100 + matchedEntities.length * 5 + matchedQueryWords.length,
-      reason: "Haberde geçen özel isim eşleşti"
-    };
-  }
-
-  if (matchedQueryWords.length >= 2) {
-    return {
-      score: 30 + matchedQueryWords.length,
-      reason: "Haber konusu kelimeleri eşleşti"
-    };
-  }
-
-  // Tek bir genel kelime eşleşmesi yanlış fotoğraf seçimine yol açabilir.
-  // Güvenilir özel isim eşleşmesi yoksa en az iki konu kelimesi aranır.
-  return {
-    score: 0,
-    reason: "Yetersiz konu eşleşmesi"
-  };
 }
 
 export async function findCommonsImage(
@@ -673,7 +594,18 @@ export async function findCommonsImage(
         const license = getMetadata(metadata, "LicenseShortName");
         const copyrighted = getMetadata(metadata, "Copyrighted");
 
-        if (!isAllowedLicense(license, copyrighted)) continue;
+        const licenseCheck = verifyCommonsLicense({
+          license,
+          licenseUrl: getMetadata(metadata, "LicenseUrl"),
+          copyrighted,
+          artist:
+            getMetadata(metadata, "Attribution") ||
+            getMetadata(metadata, "Artist") ||
+            getMetadata(metadata, "Credit")
+        });
+
+        // Belirsiz lisans için "Public domain" varsayımı yapılmaz; doğrulanamayan görsel kullanılmaz.
+        if (!licenseCheck.ok) continue;
 
         const description = getMetadata(
           metadata,
@@ -687,7 +619,8 @@ export async function findCommonsImage(
           verifiedEntities
         );
 
-        if (match.score <= bestScore) continue;
+        // Yalnızca güçlü eşleşme (doğrulanmış özel isim veya yeterli konu kelimesi) kabul edilir.
+        if (!isConfidentImageMatch(match) || match.score <= bestScore) continue;
 
         const fileName = page.title.replace(/^File:/, "");
 
@@ -709,10 +642,11 @@ export async function findCommonsImage(
             "https://commons.wikimedia.org/wiki/" +
             encodeURIComponent(page.title.replace(/ /g, "_")),
           imageTitle: fileName,
-          imageLicense: license || "Public domain",
+          imageLicense: licenseCheck.license,
           imageLicenseUrl: getMetadata(metadata, "LicenseUrl"),
           imageArtist: artist,
-          imageCredit: credit
+          imageCredit: credit,
+          matchScore: match.score
         };
       }
     } catch (error) {
@@ -815,13 +749,19 @@ export async function collectRssNews(): Promise<CollectedNews[]> {
           } satisfies SourceStatus
         };
       } catch (error) {
+        // Ayrıntı yalnızca sunucu günlüğünde kalır; herkese açık /api/news yanıtına iç hata metni konmaz.
+        console.warn(
+          `[ULAK haber] Kaynak alınamadı (${source.id}):`,
+          error instanceof Error ? error.message : "Bilinmeyen hata"
+        );
+
         return {
           items: [],
           status: {
             sourceId: source.id,
             sourceName: source.name,
             count: 0,
-            error: error instanceof Error ? error.message : "Bilinmeyen hata"
+            error: "Kaynak alınamadı"
           } satisfies SourceStatus
         };
       }
@@ -831,23 +771,25 @@ export async function collectRssNews(): Promise<CollectedNews[]> {
   lastSourceStatus = results.map((result) => result.status);
 
   const collected = results.flatMap((result) => result.items);
-  // Haber tarihi eksik veya çözümlenemeyen kayıtlar güncel kabul edilmez.
-  // Böylece tarihsiz RSS kayıtlarının eski haberleri bültene taşıması engellenir.
   const now = Date.now();
-  const freshNews = collected.filter((item) => {
-    const fresh = isFreshNewsDate(item.publishedAt, now);
-    if (!fresh) {
-      console.info("[ULAK haber] Tarih eksik, geçersiz veya 72 saat dışında; kayıt atlandı:", item.title);
-    }
-    return fresh;
-  });
+  const freshNews: CollectedNews[] = [];
 
+  for (const item of collected) {
+    const freshness = isFreshNews(item.publishedAt, now);
+
+    // Tarihi olmayan, okunamayan, gelecekteki veya eski haber güncel haber havuzuna alınmaz.
+    if (!freshness.fresh || freshness.publishedMs === null) {
+      console.info(`[ULAK haber] Güncel haber havuzuna alınmadı (${freshness.reason}):`, item.title);
+      continue;
+    }
+
+    freshNews.push({ ...item, publishedAt: new Date(freshness.publishedMs).toISOString() });
+  }
   const uniqueNews = new Map<string, CollectedNews>();
 
   for (const item of freshNews) {
     if (!isValidNews(item)) continue;
-    const key = normalizeArticleUrl(item.link);
-    if (!key) continue;
+    const key = item.link.replace(/\/$/, "").toLowerCase();
     if (!uniqueNews.has(key)) uniqueNews.set(key, item);
   }
 

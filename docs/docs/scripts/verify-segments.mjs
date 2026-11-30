@@ -2,25 +2,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { execFile } from "node:child_process";
+import { assertBulletinContract } from "../lib/bulletin-contract.mjs";
 
 const execFileAsync = promisify(execFile);
 
 export async function verifySegments({ daily, dataDir, ffprobePath = "ffprobe" }) {
-  if (!Array.isArray(daily?.news) || daily.news.length !== 8) {
-    throw new Error("Tam 8 haber gerekli.");
-  }
-  if (!Array.isArray(daily?.speechSegments) || daily.speechSegments.length !== 10) {
-    throw new Error("Tam 10 speechSegments (intro + 8 story + closing) gerekli.");
-  }
-
-  const types = daily.speechSegments.map((segment) => segment?.type);
-  if (
-    types[0] !== "intro" ||
-    types.slice(1, -1).some((type) => type !== "story") ||
-    types[types.length - 1] !== "closing"
-  ) {
-    throw new Error("Ses bölümleri intro + haber sayısı kadar story + closing sıralamasında değil.");
-  }
+  // Proje sözleşmesi: tam 8 haber + intro + closing = 10 segment = 10 WAV.
+  assertBulletinContract(daily);
 
   const expected = Array.from(
     { length: daily.speechSegments.length },
@@ -60,9 +48,11 @@ export async function verifySegments({ daily, dataDir, ffprobePath = "ffprobe" }
       (stream) => stream.codec_type === "audio" && stream.codec_name
     );
     const duration = Number(probe.format?.duration);
-    const formatNames = String(probe.format?.format_name || "").split(",");
-    if (!audioStream || !formatNames.includes("wav") || !Number.isFinite(duration) || duration <= 0) {
-      throw new Error(`WAV biçim/codec/süre doğrulaması başarısız: ${filename}`);
+    if (!audioStream || !Number.isFinite(duration) || duration <= 0) {
+      throw new Error(`WAV codec/süre doğrulaması başarısız: ${filename}`);
+    }
+    if (!/wav/i.test(String(probe.format?.format_name ?? ""))) {
+      throw new Error(`Dosya WAV biçiminde değil: ${filename}`);
     }
   }
 
