@@ -99,3 +99,10 @@ test("workflow: staging → kapı → yerleştirme → yayın sırası; eski dos
   assert.match(workflow, /validate-presenter-response\.jq/);
   assert.match(workflow, /final_wav="\$stage\/seg-\$index\.wav"/);
 });
+
+test("presenter response validator: root type must be object before field access", () => {
+  const validator = read("./validate-presenter-response.jq");
+  assert.match(validator, /^type == "object" and/m);
+  assert.match(workflow, /top_level_type=\$\(jq -r 'type' \/tmp\/presenter\.json\)/);
+  assert.match(workflow, /gelen tür: \$top_level_type/);
+});
