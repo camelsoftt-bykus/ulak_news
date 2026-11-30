@@ -54,12 +54,19 @@ jobs:
 
       - name: Haber verisini staging alanına al
         shell: bash
+        env:
+          ULAK_INTERNAL_API_TOKEN: ${{ secrets.ULAK_INTERNAL_API_TOKEN }}
         run: |
           set -euo pipefail
+          if [ -z "$ULAK_INTERNAL_API_TOKEN" ]; then
+            echo "::error::ULAK_INTERNAL_API_TOKEN repository secret eksik."
+            exit 1
+          fi
           stage="$ULAK_STAGING_DIR"
           http_code=$(curl --silent --show-error --connect-timeout 20 --max-time 180 \
             --output /tmp/presenter.json --write-out "%{http_code}" \
-            "https://ulaknews-docs.vercel.app/api/presenter")
+            -H "x-ulak-internal-token: $ULAK_INTERNAL_API_TOKEN" \
+            "https://ulaknews-docs.vercel.app/api/internal/presenter")
           if [ "$http_code" != "200" ]; then
             echo "::error::Haber servisi HTTP $http_code döndürdü."
             echo "::error::Yanıt gövdesi güvenlik için loglanmadı."
@@ -76,8 +83,14 @@ jobs:
       - name: Konuşma bölümlerini staging alanında seslendir
         working-directory: docs/docs
         shell: bash
+        env:
+          ULAK_INTERNAL_API_TOKEN: ${{ secrets.ULAK_INTERNAL_API_TOKEN }}
         run: |
           set -euo pipefail
+          if [ -z "$ULAK_INTERNAL_API_TOKEN" ]; then
+            echo "::error::ULAK_INTERNAL_API_TOKEN repository secret eksik."
+            exit 1
+          fi
           stage="$ULAK_STAGING_DIR"
           segment_count=$(jq -r '.speechSegments | length' "$stage/daily.json")
           for i in $(seq 0 $((segment_count - 1))); do
@@ -89,8 +102,9 @@ jobs:
             http_code=$(curl --silent --show-error --connect-timeout 20 --max-time 130 \
               --output "$temp_wav" --write-out "%{http_code}" \
               -H "Content-Type: application/json" \
+              -H "x-ulak-internal-token: $ULAK_INTERNAL_API_TOKEN" \
               --data-binary "@/tmp/tts-$index.json" \
-              "https://ulaknews-docs.vercel.app/api/tts")
+              "https://ulaknews-docs.vercel.app/api/internal/tts")
             if [ "$http_code" != "200" ]; then
               echo "::error::Ses bölümü $index üretilemedi; HTTP $http_code."
               rm -f "$temp_wav"
