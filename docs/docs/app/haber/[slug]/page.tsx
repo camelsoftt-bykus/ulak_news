@@ -48,7 +48,6 @@ export default function ArticlePage() {
   }, [params.slug]);
 
   const paragraphs = article?.articleBody?.length ? article.articleBody : [];
-  const fallbackSummary = article?.editorialSummary?.trim() || article?.summary?.trim() || "";
 
   return (
     <main style={{ minHeight: "100vh", background: "#f3eee5", color: "#28231e", padding: "28px 18px 60px" }}>
@@ -69,11 +68,6 @@ export default function ArticlePage() {
               <div style={{ fontSize: 18, lineHeight: 1.85 }}>
                 {paragraphs.map((paragraph, index) => <p key={index} style={{ margin: "0 0 20px" }}>{paragraph}</p>)}
               </div>
-            ) : fallbackSummary ? (
-              <section aria-labelledby="haber-ozeti" style={{ marginTop: 24, fontSize: 18, lineHeight: 1.85 }}>
-                <h2 id="haber-ozeti" style={{ fontFamily: "Georgia, serif", fontSize: 24 }}>Haber özeti</h2>
-                <p>{fallbackSummary}</p>
-              </section>
             ) : (
               <aside role="status" style={{ marginTop: 24, padding: 20, background: "#f1e8da", borderLeft: "4px solid #b97842", lineHeight: 1.7 }}>
                 <strong>{article.articleBodyStatus
