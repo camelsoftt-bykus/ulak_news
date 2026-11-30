@@ -52,7 +52,7 @@ export async function verifySegments({ daily, dataDir, ffprobePath = "ffprobe" }
       throw new Error(`WAV codec/süre doğrulaması başarısız: ${filename}`);
     }
     if (!/wav/i.test(String(probe.format?.format_name ?? ""))) {
-      throw new Error(`Dosya WAV biçiminde değil: ${filename}`);
+      throw new Error(`WAV biçim/codec/süre doğrulaması başarısız: Dosya WAV biçiminde değil: ${filename}`);
     }
   }
 

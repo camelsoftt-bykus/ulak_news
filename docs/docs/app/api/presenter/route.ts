@@ -88,6 +88,29 @@ function storySimilarity(a: string, b: string): boolean {
   return common >= 2 && common / Math.min(left.size, right.size) >= 0.65;
 }
 
+const REQUIRED_NEWS = 8;
+
+function insufficientNewsPayload(availableNews: number) {
+  return {
+    error: "Yayın için yeterli sayıda güncel ve benzersiz haber bulunamadı.",
+    code: "INSUFFICIENT_NEWS",
+    requiredNews: REQUIRED_NEWS,
+    availableNews
+  };
+}
+
+type GeminiErrorKind = "invalid_json" | "empty_response" | "internal";
+
+function summarizeGeminiError(kind: GeminiErrorKind) {
+  if (kind === "invalid_json") {
+    return { error: "Gemini yanıtı beklenen biçimde oluşturulamadı.", code: "GEMINI_INVALID_JSON", status: 502 };
+  }
+  if (kind === "empty_response") {
+    return { error: "Gemini boş yanıt döndürdü.", code: "GEMINI_EMPTY_RESPONSE", status: 502 };
+  }
+  return { error: "Sunum hazırlanırken bir hata oluştu.", code: "PRESENTER_INTERNAL_ERROR", status: 500 };
+}
+
 export async function GET(request: Request) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -172,17 +195,12 @@ export async function GET(request: Request) {
       .filter((item, index) =>
         !filteredNews.slice(0, index).some((prior) => storySimilarity(item.title, prior.title))
       )
-      .slice(0, 8);
+      .slice(0, REQUIRED_NEWS);
 
-    if (news.length !== 8) {
+    if (news.length !== REQUIRED_NEWS) {
       console.warn(`[ULAK yayın kapısı] Sekiz benzersiz haber bulunamadı: ${news.length}/8. Önceki yayın korunacak.`);
       return Response.json(
-        {
-          error: "Yayın için yeterli sayıda güncel ve benzersiz haber bulunamadı.",
-          code: "INSUFFICIENT_NEWS",
-          requiredNews: 8,
-          availableNews: news.length
-        },
+        insufficientNewsPayload(news.length),
         { status: 503 }
       );
     }
@@ -329,8 +347,7 @@ ${newsText}
     if (!generatedText) {
       return Response.json(
         {
-          error: "Gemini boş yanıt döndürdü.",
-          finishReason: data.candidates?.[0]?.finishReason || "Bilinmiyor",
+          ...summarizeGeminiError("empty_response"),
         },
         { status: 502 }
       );
@@ -345,7 +362,7 @@ ${newsText}
 
       return Response.json(
         {
-          error: "Gemini yanıtı beklenen biçimde oluşturulamadı.",
+          ...summarizeGeminiError("invalid_json"),
         },
         { status: 502 }
       );
@@ -552,13 +569,11 @@ ${newsText}
     );
 
   } catch (error) {
+    const summary = summarizeGeminiError("internal");
     console.error("ULAK sunucu hatası; ayrıntılar istemciye aktarılmadı:", error instanceof Error ? error.name : "UnknownError");
-
     return Response.json(
-      {
-        error: "Sunum hazırlanırken bir hata oluştu."
-      },
-      { status: 500 }
+      { error: summary.error, code: summary.code },
+      { status: summary.status }
     );
   }
 }
