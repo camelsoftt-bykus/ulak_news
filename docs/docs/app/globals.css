@@ -2393,37 +2393,3 @@ a {
   background-size: 320px 320px, 4px 4px, 100% 7px, 100% 100%;
   background-blend-mode: multiply, multiply, multiply, normal;
 }
-
-
-/* Gerçek gazete kâğıdı dokusu: düz JPG yerine belirgin ama sakin lif ve baskı grenleri. */
-.paper-page {
-  background-color: #eee5d7;
-  background-image:
-    radial-gradient(ellipse at 18% 22%, rgba(112, 76, 43, .10) 0, transparent 38%),
-    radial-gradient(ellipse at 82% 76%, rgba(255, 252, 244, .42) 0, transparent 42%),
-    repeating-linear-gradient(0deg, rgba(104, 73, 45, .055) 0, rgba(104, 73, 45, .055) 1px, transparent 1px, transparent 5px),
-    repeating-linear-gradient(91deg, rgba(255, 255, 255, .16) 0, rgba(255, 255, 255, .16) 1px, transparent 1px, transparent 7px),
-    radial-gradient(rgba(91, 62, 39, .18) .65px, transparent .95px);
-  background-size: 100% 100%, 100% 100%, 100% 9px, 11px 100%, 4px 4px;
-  background-repeat: no-repeat, no-repeat, repeat, repeat, repeat;
-  background-blend-mode: multiply, screen, multiply, screen, multiply;
-}
-
-/* Masthead da ana zeminle aynı kâğıt dokusunu kullansın. */
-.masthead-header {
-  background-color: #eee5d7 !important;
-  background-image:
-    repeating-linear-gradient(0deg, rgba(104, 73, 45, .05) 0, rgba(104, 73, 45, .05) 1px, transparent 1px, transparent 5px),
-    repeating-linear-gradient(91deg, rgba(255, 255, 255, .17) 0, rgba(255, 255, 255, .17) 1px, transparent 1px, transparent 7px),
-    radial-gradient(rgba(91, 62, 39, .17) .65px, transparent .95px) !important;
-  background-size: 100% 9px, 11px 100%, 4px 4px !important;
-  background-repeat: repeat !important;
-  background-blend-mode: multiply, screen, multiply !important;
-}
-
-/* Başlık bandı dokuyu kapatmasın; yalnızca hafif açık renkli bir yıkama kalsın. */
-.newspaper-intro {
-  background-color: rgba(246, 239, 228, .58) !important;
-  background-image: linear-gradient(115deg, rgba(251, 247, 239, .62), rgba(243, 233, 218, .48) 52%, rgba(251, 247, 239, .62)) !important;
-  background-blend-mode: screen !important;
-}
