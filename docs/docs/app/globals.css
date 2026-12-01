@@ -2373,3 +2373,23 @@ a {
     transition: none;
   }
 }
+
+
+/* Ana sayfada kâğıt dokusunu belirginleştir: soluk görseli ince baskı/gren katmanlarıyla destekle. */
+.paper-page {
+  background-color: #eee7da;
+  background-image:
+    url("/ulak-paper-texture.jpg"),
+    radial-gradient(rgba(91, 62, 39, 0.16) 0.7px, transparent 1px),
+    repeating-linear-gradient(
+      0deg,
+      rgba(110, 77, 49, 0.028) 0px,
+      rgba(110, 77, 49, 0.028) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(120deg, rgba(255, 255, 255, 0.18), rgba(124, 83, 49, 0.075));
+  background-repeat: repeat, repeat, repeat, no-repeat;
+  background-size: 320px 320px, 4px 4px, 100% 7px, 100% 100%;
+  background-blend-mode: multiply, multiply, multiply, normal;
+}
